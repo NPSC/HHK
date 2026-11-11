@@ -209,6 +209,7 @@ if ($cmd){
         <?php echo JQ_DT_CSS; ?>
 		<?php echo MULTISELECT_CSS; ?>
 		<?php echo NAVBAR_CSS; ?>
+		<?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo CSSVARS; ?>
 
 		<style>

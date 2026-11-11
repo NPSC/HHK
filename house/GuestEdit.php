@@ -146,6 +146,13 @@ if (isset($_GET["tab"])) {
 	$guestTabIndex = intval(filter_var($_GET["tab"], FILTER_SANITIZE_NUMBER_INT), 10);
 }
 
+// a visit or hospital stay to open once the page loads (links from the header search)
+$openOnLoad = [
+    'vid' => intval(filter_input(INPUT_GET, 'vid', FILTER_SANITIZE_NUMBER_INT) ?? 0),
+    'span' => intval(filter_input(INPUT_GET, 'span', FILTER_SANITIZE_NUMBER_INT) ?? 0),
+    'hsid' => intval(filter_input(INPUT_GET, 'hsid', FILTER_SANITIZE_NUMBER_INT) ?? 0),
+];
+
 
 
 /*
@@ -1032,6 +1039,7 @@ $uS->guestId = $id;
         <script type="text/javascript">
             var memberData = <?php echo json_encode($memberData); ?>;
             var psgTabIndex = parseInt('<?php echo $guestTabIndex; ?>', 10);
+            var openOnLoad = <?php echo json_encode($openOnLoad); ?>;
             var rctMkup = '<?php echo $receiptMarkup; ?>';
             var receiptPaymentId = '<?php echo $receiptPaymentId; ?>';
             var receiptBilledToEmail = '<?php echo $receiptBilledToEmail; ?>';

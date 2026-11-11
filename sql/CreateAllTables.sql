@@ -2500,6 +2500,8 @@ CREATE INDEX IF NOT EXISTS `INDEX_CATEGORY` ON `note` (`Category` ASC);
 
 ALTER TABLE `payment` ADD INDEX IF NOT EXISTS `Index_Date` (`Payment_Date` ASC);
 
+ALTER TABLE `payment` ADD INDEX IF NOT EXISTS `Index_idPayor` (`idPayor` ASC);
+
 ALTER TABLE `payment_auth` ADD INDEX IF NOT EXISTS `Index_idPayment` (`idPayment` ASC);
 
 ALTER TABLE `payment_info_check` ADD INDEX IF NOT EXISTS `Index_idPayment` (`idPayment` ASC);

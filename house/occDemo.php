@@ -159,6 +159,7 @@ $diagnosisMarkup = $filter->diagnosisMarkup()->generateMarkup();
         <?php echo HOUSE_CSS; ?>
         <?php echo NOTY_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
+        <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo CSSVARS; ?>
         <style>
             .hhk-tdTitle {

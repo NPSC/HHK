@@ -167,6 +167,11 @@ if (filter_has_var(INPUT_POST, 'btnSaveSQL')) {
         $errorMsg .= 'Create Stored Procedures Error: ' . $err['error'] . ', ' . $err['errno'] . '; Query=' . $err['query'] . '<br/>';
     }
 
+    $resultAccumulator .= $patch->updateWithSqlStmts($dbh, '../sql/CreateSearchIndex.sql', 'Search Index', '$$', '-- ;');
+    foreach ($patch->results as $err) {
+        $errorMsg .= 'Create Search Index Error: ' . $err['error'] . ', ' . $err['errno'] . '; Query=' . $err['query'] . '<br/>';
+    }
+
 
     // Log update.
     $logText = "Save SQL.  " . $resultAccumulator;

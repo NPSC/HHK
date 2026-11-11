@@ -274,6 +274,14 @@ VALUES
 		'',
 		0
 	),
+	(
+		'cronJobTypes',
+		'RebuildSearchIndexJob',
+		'Rebuild Search Index',
+		'',
+		'',
+		0
+	),
 	('dayIncrements', '', 'Never', '', '', '6'),
 	('dayIncrements', '30', '30 days', '', '', '1'),
 	('dayIncrements', '60', '60 days', '', '', '2'),
@@ -6478,6 +6486,18 @@ VALUES
 		'34',
 		'l',
 		'p'
+	),
+	(
+		143,
+		'ws_search.php',
+		31,
+		'',
+		'',
+		0,
+		'h',
+		'',
+		'',
+		's'
 	);
 
 -- ;
@@ -6644,7 +6664,9 @@ VALUES
 	(140, 'mm'),
 	(141, 'ga'),
 	(141, 'gr'),
-	(142, 'db');
+	(142, 'db'),
+	(143, 'g'),
+	(143, 'ga');
 
 -- ;
 UNLOCK TABLES;

@@ -53,6 +53,14 @@ class UpdateSite {
                 $this->errorMsg .= 'Update Stored Procedures Error: ' . $err['error'] . ', ' . $err['errno'] . '; Query=' . $err['query'] . '<br/>';
             }
 
+            // Global search index (table, routines, triggers, first backfill). Its own step so a host that refuses
+            // CREATE TRIGGER only loses search; its errors are reported but don't hold back patchSQL or the views.
+            $this->resultAccumulator .= $patch->updateWithSqlStmts($dbh, '../sql/CreateSearchIndex.sql', 'Search Index', '$$', '-- ;');
+
+            foreach ($patch->results as $err) {
+                $this->errorMsg .= 'Update Search Index Error: ' . $err['error'] . ', ' . $err['errno'] . '; Query=' . $err['query'] . '<br/>';
+            }
+
 
             // Run SQL patches
             if (file_exists('../patch/patchSQL.sql')) {

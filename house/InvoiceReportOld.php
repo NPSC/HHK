@@ -964,7 +964,7 @@ $(document).ready(function() {
 
                             // Check for email
                             if ($(this).data('stat') === 'vem') {
-                                    window.open('ShowInvoice.php?invnum=' + $(this).data('inb'));
+                                    showInvoice($(this).data('inb'));
                                     return;
                             }
 

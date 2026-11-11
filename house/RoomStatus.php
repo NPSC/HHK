@@ -179,6 +179,7 @@ if (isset($rescGroups[$uS->CalResourceGroupBy])) {
         <?php echo GRID_CSS; ?>
         <?php echo NOTY_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
+        <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo CSSVARS; ?>
 
         <style type="text/css"  media="print">

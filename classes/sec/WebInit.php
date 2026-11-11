@@ -164,16 +164,20 @@ class WebInit {
                     . "script-src $cspURL https://www.gstatic.com/charts/ https://online.instamed.com https://pay.instamed.com https://cdn.instamed.com https://hostedform2.deluxe.com https://hostedpaymentform.deluxe.com 'unsafe-inline' 'unsafe-eval'; "
                     . "style-src $cspURL https://fonts.googleapis.com https://fonts.gstatic.com/ https://www.gstatic.com https://online.instamed.com https://pay.instamed.com https://cdn.instamed.com 'unsafe-inline';"
                     . "connect-src data: blob: $cspURL tablet.sigwebtablet.com:47290 ;"
-                    . "object-src $cspURL blob: ; "); // FF 23+ Chrome 25+ Safari 7+ Opera 19+
+                    . "object-src $cspURL blob: ; "
+                    . "frame-ancestors 'self'; "); // FF 23+ Chrome 25+ Safari 7+ Opera 19+
 
             header("X-Content-Security-Policy: "
                     . "default-src data: blob: $cspURL https://fonts.gstatic.com/ https://online.instamed.com https://pay.instamed.com https://cdn.instamed.com https://hostedform2.deluxe.com https://hostedpaymentform.deluxe.com; "
                     . "script-src $cspURL https://www.gstatic.com/charts/ https://online.instamed.com https://pay.instamed.com https://cdn.instamed.com https://hostedform2.deluxe.com https://hostedpaymentform.deluxe.com 'unsafe-inline'; "
                     . "style-src $cspURL https://fonts.googleapis.com https://fonts.gstatic.com/ https://www.gstatic.com https://online.instamed.com https://pay.instamed.com https://cdn.instamed.com 'unsafe-inline'; "
                     . "connect-src data: blob: $cspURL tablet.sigwebtablet.com:47290 ;"
-                    . "object-src $cspURL blob: ;"); // IE 10+
+                    . "object-src $cspURL blob: ;"
+                    . "frame-ancestors 'self';"); // IE 10+
 
-            header('X-Frame-Options: DENY');
+            // pages may be framed by this same origin only (the header search shows invoices in an iframe dialog);
+            // frame-ancestors above is what current browsers enforce, this is for older ones
+            header('X-Frame-Options: SAMEORIGIN');
 
             if (SecurityComponent::isHTTPS()) {
                 header('Strict-Transport-Security: max-age=31536000'); // FF 4 Chrome 4.0.211 Opera 12

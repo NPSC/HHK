@@ -1,5 +1,5 @@
 /* global getDoc, memberData, rctMkup, psgTabIndex, getAgent, pmtMkup, $,
-  flagAlertMessage, saveFees, viewVisit, dateRender, dateFormat */
+  flagAlertMessage, saveFees, viewVisit, viewHospitalStay, dateRender, dateFormat, openOnLoad */
 
 /**
  * guestload.js
@@ -197,15 +197,16 @@ $(document).ready(function () {
 
     // Visits
     $('.hhk-view-visit').click(function (event) {
-        var vid = $(this).data('vid');
-        var gid = $(this).data('gid');
-        var span = $(this).data('span');
         var target = $(event.target);
 
         if (target.hasClass('hhk-hospitalstay')) {
         	return;
         }
 
+        openVisitDialog($(this).data('gid'), $(this).data('vid'), $(this).data('span'));
+    });
+
+    function openVisitDialog(gid, vid, span) {
         var buttons = {
             "Show Statement": function() {
                 window.open('ShowStatement.php?vid=' + vid, '_blank');
@@ -222,7 +223,7 @@ $(document).ready(function () {
         };
          viewVisit(gid, vid, buttons, 'Edit Visit #' + vid + '-' + span, '', span);
          $('#divAlert1').hide();
-    });
+    }
 
     // Reservations
     $('#resvAccordion').accordion({
@@ -338,6 +339,15 @@ $(document).ready(function () {
 
     $psgList.tabs("enable", psgTabIndex);
     $psgList.tabs("option", "active", psgTabIndex);
+
+    // opened from the header search on a visit or hospital stay (GuestEdit.php?...&vid=&span= / &hsid=)
+    if (typeof openOnLoad !== 'undefined' && memData.id > 0) {
+        if (openOnLoad.vid > 0) {
+            openVisitDialog(memData.id, openOnLoad.vid, openOnLoad.span);
+        } else if (openOnLoad.hsid > 0) {
+            viewHospitalStay(openOnLoad.hsid, 0, $('#hsDialog'));
+        }
+    }
 
     $('#cbnoReturn').change(function () {
         if (this.checked) {

@@ -422,8 +422,11 @@ class SitePage extends SecurityComponent {
         }
 
 
-        $markup = "<header class='navbar navbar-expand-xl sticky-top " . ($uS->mode == 'dev' ? 'dev-mode' : '') . "'><div class='container-fluid px-1'><div class='navbar-brand'>" . $this->getSiteIcons($uS->siteList);
-        $markup .= "<div id='global-title'>$pageHeader</div></div><button class='navbar-toggler' type='button' data-bs-toggle='collapse' data-bs-target='#navbarNavDropdown' aria-controls='navbarNavDropdown' aria-expanded='false' aria-label='Toggle navigation'>
+        // the header search sits between the brand and the menu (centered by .hhk-gs-navbar in house.css)
+        $searchMarkup = $this->globalSearchMarkup();
+
+        $markup = "<header class='navbar navbar-expand-xl sticky-top " . ($uS->mode == 'dev' ? 'dev-mode' : '') . ($searchMarkup != '' ? ' hhk-gs-navbar' : '') . "'><div class='container-fluid px-1'><div class='navbar-brand'>" . $this->getSiteIcons($uS->siteList);
+        $markup .= "<div id='global-title'>$pageHeader</div></div>" . $searchMarkup . "<button class='navbar-toggler' type='button' data-bs-toggle='collapse' data-bs-target='#navbarNavDropdown' aria-controls='navbarNavDropdown' aria-expanded='false' aria-label='Toggle navigation'>
       <span class='navbar-toggler-icon'></span>
     </button><div class='collapse navbar-collapse nav-menu-right' id='navbarNavDropdown'><ul class='navbar-nav' id='nav'>";
 
@@ -482,6 +485,24 @@ class SitePage extends SecurityComponent {
         }
 
         return $markup;
+    }
+
+    /**
+     * The header search box (js/globalSearch.js, house/ws_search.php) for house pages whose user may use the search.
+     * The script is written here with the box so no page needs its own include.
+     *
+     * @return string
+     */
+    protected function globalSearchMarkup(): string {
+
+        if (strtolower($this->siteCode) !== WebSiteCode::House || !self::is_Authorized('ws_search.php')) {
+            return '';
+        }
+
+        return "<div class='hhk-gs-wrap'><i class='bi bi-search hhk-gs-icon' aria-hidden='true'></i><input type='search' id='hhkGlobalSearch' class='hhk-gs-input' placeholder='Search...' autocomplete='off'"
+            . " aria-label='Search people, PSGs, reservations, visits, hospital stays, invoices and notes'"
+            . " title='Search people, PSGs, reservations, visits, hospital stays, invoices and notes by name, phone, email, MRN or number' /></div>"
+            . "<script type='text/javascript' src='../js/globalSearch.js?v=" . \HHK\SysConst\CodeVersion::BUILD . "'></script>";
     }
 
     /**

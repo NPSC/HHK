@@ -1,4 +1,4 @@
-/* global pmtMkup, rvCols, wlCols, roomCnt, viewDays, rctMkup, defaultTab, isGuestAdmin, moment, FullCalendar */
+/* global pmtMkup, rvCols, wlCols, roomCnt, viewDays, rctMkup, defaultTab, isGuestAdmin, moment, FullCalendar, showInvoice */
 
 /**
  * register.js
@@ -1682,7 +1682,7 @@ $(document).ready(function () {
 
                             // Check for email
                             if ($(this).data('stat') === 'vem') {
-                                    window.open('ShowInvoice.php?invnum=' + $(this).data('inb'));
+                                    showInvoice($(this).data('inb'));
                                     return;
                             }
 

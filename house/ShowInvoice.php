@@ -231,7 +231,7 @@ if ($msg != '') {
             <?php echo $msg; ?>
             </div>
             <?php if($stmtMarkup != '') { ?>
-            <div class="mt-3 invPage">
+            <div class="mt-3 invPage mx-auto">
                 <div class='hhk-noprint'>
                     <form class="formEm" name="formEm" method="POST" action="ShowInvoice.php">
                         <?php echo $emtableMarkup; ?>

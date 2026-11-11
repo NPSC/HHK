@@ -51,6 +51,7 @@ if(isset($_GET['tbl'])){
         <title><?php echo $pageTitle; ?></title>
         <?php echo JQ_UI_CSS; ?>
         <?php echo HOUSE_CSS; ?>
+        <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo CSSVARS; ?>
 

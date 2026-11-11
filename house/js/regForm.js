@@ -128,7 +128,7 @@ function setupRegForm(idReg, rctMkup, receiptBilledToEmail, regMarkup, payId, in
     }
 
     if (invoiceNumber && invoiceNumber !== '') {
-        window.open('ShowInvoice.php?invnum=' + invoiceNumber);
+        showInvoice(invoiceNumber);
     }
 
     $("#regTabDiv .checkboxWrapper").on("click", function () {

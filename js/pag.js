@@ -112,11 +112,28 @@ function isIE() {
 	return /MSIE|Trident/.test(ua);
 }
 
+/**
+ * A page in a modal dialog, framed. The dialog is removed when it closes.
+ *
+ * @param {string} src     page to show
+ * @param {number} width   dialog width, narrowed to fit the window (getDialogWidth)
+ * @param {number} height  dialog height
+ * @param {string} title
+ * @param {object} buttons jQuery UI dialog buttons
+ * @returns {jQuery} the dialog
+ */
 function openiframe(src, width, height, title, buttons) {
-	var $dialog = $('<div id="iframeDialog" style="overflow:hidden"><div class="hhk-loading-spinner" style="width: 100%; height: 100%; margin-top: 100px; text-align: center"><img src="../images/ui-anim_basic_16x16.gif"><p>Loading...</p></div><iframe id="hhk-iframe" src="'
-			+ src
-			+ '" style="border: none; height: 95%; width: 100%"></iframe></div>');
-	$("#contentDiv").append($dialog);
+	// styled inline: pag.js is on admin pages too, which don't load house.css
+	var $dialog = $('<div class="hhk-iframe-dialog" style="position: relative; overflow: hidden; padding: 0;">'
+			+ '<div class="hhk-loading-spinner" style="position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding-top: 100px; text-align: center;">'
+			+ '<img src="../images/ui-anim_basic_16x16.gif" alt=""><p>Loading...</p></div>'
+			+ '<iframe style="display: block; border: 0; width: 100%; height: 100%;"></iframe></div>');
+
+	$dialog.find("iframe").on("load", function() {
+		$dialog.find(".hhk-loading-spinner").hide();
+	}).attr("src", src);
+
+	$("body").append($dialog);
 
 	$dialog.dialog({
 		width : getDialogWidth(width),
@@ -129,11 +146,47 @@ function openiframe(src, width, height, title, buttons) {
 		}
 	});
 
-	$dialog.find("#hhk-iframe").on("load", function() {
-		$dialog.find(".hhk-loading-spinner").hide();
-	});
-
+	return $dialog;
 }
+
+/**
+ * An invoice (ShowInvoice.php) in a dialog, with a button to open it in its own tab instead.
+ *
+ * @param {string} invoiceNumber
+ * @param {string} [title] dialog title, "Invoice <number>" when not given
+ * @param {string} [url]   the invoice page, when it's not the house-relative ShowInvoice.php
+ */
+function showInvoice(invoiceNumber, title, url) {
+	url = url || ('ShowInvoice.php?invnum=' + encodeURIComponent(invoiceNumber));
+
+	// ShowInvoice.php's .invPage is max-width 800px; plus the framed page's margins and a scrollbar
+	openiframe(url, 860, Math.round($(window).height() * 0.9), title || ('Invoice ' + invoiceNumber), {
+		"Open in New Tab" : function() {
+			window.open(url, "_blank");
+		},
+		"Close" : function() {
+			$(this).dialog("close");
+		}
+	});
+}
+
+// Invoice links anywhere (reports, notes, the payment chooser) open in the invoice dialog. A ctrl/shift/cmd or
+// middle click still opens a tab, and the PDF download link is left alone.
+$(document).on("click", 'a[href*="ShowInvoice.php"]', function(event) {
+	if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0 || !$.ui || !$.ui.dialog) {
+		return;
+	}
+
+	var url = new URL(this.href, window.location.href);
+	var invoiceNumber = url.searchParams.get("invnum");
+
+	if (!invoiceNumber || url.searchParams.has("pdfDownload") || url.searchParams.has("createlink")) {
+		return;
+	}
+
+	event.preventDefault();
+	showInvoice(invoiceNumber, null, url.href);
+});
 
 function logoutTimer(){
 	var timerID;

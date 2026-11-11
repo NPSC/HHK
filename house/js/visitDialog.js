@@ -1014,7 +1014,7 @@ function saveFees(idGuest, idVisit, visitSpan, rtnTbl, postbackPage) {
             }
 
             if (data.invoiceNumber && data.invoiceNumber !== '') {
-                window.open('ShowInvoice.php?invnum=' + data.invoiceNumber);
+                showInvoice(data.invoiceNumber);
             }
 
     });

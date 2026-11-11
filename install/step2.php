@@ -92,6 +92,11 @@ if (isset($_POST['btnSave'])) {
             $errorMsg .= 'Create Stored Procedures Error: ' . $err['error'] . ', ' . $err['errno'] . '; Query=' . $err['query'] . '<br/>';
         }
 
+        $resultAccumulator .= $patch->updateWithSqlStmts($dbh, '../sql/CreateSearchIndex.sql', 'Search Index', '$$', '-- ;');
+        foreach ($patch->results as $err) {
+            $errorMsg .= 'Create Search Index Error: ' . $err['error'] . ', ' . $err['errno'] . '; Query=' . $err['query'] . '<br/>';
+        }
+
         // Set web_sites table
         $adminDir = str_ireplace('/', '', 'admin');
         $houseDir = str_ireplace('/', '', 'house');

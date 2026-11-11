@@ -1392,3 +1392,137 @@ input:checked + .hhk-slider:before {
 	text-decoration: underline !important;
 	cursor: pointer;
 }
+
+/* header search (js/globalSearch.js) */
+.hhk-gs-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex: 0 1 20em;
+	min-width: 6em;
+	/* centered in whatever room is left beside the brand (and the menu toggle on narrow screens) */
+	margin: 0 auto;
+}
+
+.hhk-gs-icon {
+	position: absolute;
+	left: .65em;
+	font-size: .85em;
+	line-height: 1;
+	color: #777;
+	pointer-events: none;
+}
+
+.hhk-gs-input {
+	width: 100%;
+	padding: .2em .7em .2em 2em;
+	border: 1px solid #c1c1c1;
+	border-radius: 1em;
+	font-size: .9em;
+}
+
+/* menu on one line (xl): a three column grid - title | search | menu. Nothing wraps. The title and menu columns
+   are equal while there's room, which keeps the search in the middle of the bar; as room runs out the search box
+   shrinks first (20em down to 6em), and only a title too long for the screen is cut short with an ellipsis */
+@media (min-width: 1200px) {
+	header.hhk-gs-navbar > .container-fluid {
+		display: grid;
+		grid-template-columns: minmax(auto, 1fr) minmax(6em, 20em) minmax(auto, 1fr);
+		align-items: center;
+	}
+	header.hhk-gs-navbar #global-title {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		/* about what's left beside a typical menu and the smallest search box */
+		max-width: max(8em, calc(100vw - 820px));
+	}
+	header.hhk-gs-navbar .navbar-nav {
+		flex-wrap: nowrap;
+	}
+	header.hhk-gs-navbar .navbar-nav .nav-link {
+		white-space: nowrap;
+	}
+	header.hhk-gs-navbar .hhk-gs-wrap {
+		margin: 0 1em;
+		min-width: 0;
+	}
+}
+
+.ui-autocomplete.hhk-gs-menu {
+	max-height: 75vh;
+}
+
+.ui-autocomplete.hhk-gs-menu li.hhk-gs-group {
+	display: flex;
+	justify-content: space-between;
+	padding: .4em .5em .2em;
+	font-size: .8em;
+	font-weight: bold;
+	background-color: #f3f8fb;
+	cursor: default;
+}
+
+.ui-autocomplete.hhk-gs-menu li.hhk-gs-msg {
+	font-weight: normal;
+	font-style: italic;
+	background-color: transparent;
+}
+
+.hhk-gs-group .hhk-gs-more {
+	margin-left: 1em;
+	font-weight: normal;
+	opacity: .75;
+}
+
+.hhk-gs-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75em;
+	font-size: .85em;
+}
+
+.hhk-gs-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.hhk-gs-photo {
+	flex: none;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.hhk-gs-nophoto {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	overflow: hidden;
+	background-color: #eef5fa;
+}
+
+.hhk-gs-nophoto svg {
+	width: 80%;
+	height: 80%;
+}
+
+.hhk-gs-sub {
+	opacity: .8;
+}
+
+.hhk-gs-snippet {
+	font-style: italic;
+	opacity: .85;
+	white-space: normal;
+}
+
+.ui-autocomplete .hhk-gs-match {
+	white-space: nowrap;
+	padding: 0 .5em;
+	border-radius: .25em;
+	background-color: #5c9ccc;
+	color: white;
+}

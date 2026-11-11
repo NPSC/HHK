@@ -311,3 +311,9 @@ DELETE FROM `gen_lookups` WHERE `Table_Name` = 'Gl_Code' AND `Code` = 'StartDay'
 
 -- Make the useGLCodes toggle visible to all sites; leave each site's current value alone.
 UPDATE `sys_config` SET `Show` = '1', `Description` = 'Use General Ledger codes and enable the GL report' WHERE `Key` = 'useGLCodes';
+
+-- add global search web service (header search box)
+call `new_webpage`('ws_search.php',31,'',0,'h','','','s','','',now(),'g');
+call `new_webpage`('ws_search.php',31,'',0,'h','','','s','','',now(),'ga');
+INSERT IGNORE INTO `gen_lookups` (`Table_Name`, `Code`, `Description`, `Substitute`, `Order`) VALUES
+('cronJobTypes', 'RebuildSearchIndexJob', 'Rebuild Search Index', '', 0);
