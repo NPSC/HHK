@@ -249,7 +249,8 @@ BEGIN
     INSERT INTO `search_index` (`Entity_Type`, `Entity_Id`, `idName`, `idPsg`, `Link_Id`, `Title`, `Subtitle`, `Status`, `Sort_Date`, `Detail`, `Search_Text`)
     SELECT
         'visit', v.idVisit, v.idPrimaryGuest, IFNULL(rg.idPsg, 0), v.Span,
-        LEFT(CONCAT('Visit #', v.idVisit, ' - ', CONCAT_WS(' ', NULLIF(g.Name_First, ''), NULLIF(g.Name_Last, ''))), 255),
+        -- visit-span, as the visit viewer titles it ('Visit #10-1')
+        LEFT(CONCAT('Visit #', v.idVisit, '-', v.Span, ' - ', CONCAT_WS(' ', NULLIF(g.Name_First, ''), NULLIF(g.Name_Last, ''))), 255),
         LEFT(CONCAT_WS(', ', NULLIF(rs.Title, ''),
             CONCAT(DATE_FORMAT(v.Arrival_Date, '%c/%e/%Y'), ' - ', IFNULL(DATE_FORMAT(IFNULL(v.Actual_Departure, v.Expected_Departure), '%c/%e/%Y'), '')),
             vs.Description), 255),
@@ -257,7 +258,8 @@ BEGIN
         DATE(v.Arrival_Date),
         NULL,
         CONCAT_WS(' ',
-            v.idVisit,
+            -- the reservation number too: a checked-in reservation is only listed as its visit
+            v.idVisit, si_w(CONCAT(v.idVisit, '-', v.Span)), NULLIF(v.idReservation, 0),
             si_w(g.Name_First), si_w(g.Name_Last), si_w(g.Name_Nickname),
             si_w(pt.Name_First), si_w(pt.Name_Last),
             (SELECT GROUP_CONCAT(DISTINCT r2.Title SEPARATOR ' ') FROM visit v2 JOIN resource r2 ON r2.idResource = v2.idResource WHERE v2.idVisit = v.idVisit),
@@ -854,5 +856,7 @@ END -- ;
 --   1 people, PSGs, reservations, visits, invoices, hospital stays, notes
 --   2 payments; person id
 --   3 invoice amount and balance (payment status pill)
+--   4 reservation number on visits
+--   5 visit span in the title (Visit #10-1) and searchable as typed
 --
-CALL si_backfill(3); -- ;
+CALL si_backfill(5); -- ;

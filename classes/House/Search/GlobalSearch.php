@@ -191,6 +191,10 @@ class GlobalSearch {
         $params[':volGuest'] = VolMemberType::Guest;
         $params[':volPatient'] = VolMemberType::Patient;
 
+        // reservations that checked in are shown as their visit instead (the visit row also matches the reservation
+        // number); checked at search time so it never waits on the index
+        $where[] = "(si.`Entity_Type` <> 'resv' OR NOT EXISTS (SELECT 1 FROM `visit` vr WHERE vr.`idReservation` = si.`Entity_Id`))";
+
         if (count($hiddenNoteLinks) > 0) {
             $hideIn = [];
             foreach (array_values($hiddenNoteLinks) as $i => $lt) {
