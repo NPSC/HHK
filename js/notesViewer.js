@@ -5,6 +5,7 @@
         var defaults = {
             linkId: 0,
             linkType: 0,
+            focusNoteId: 0,    // a note to page to and highlight (also taken from the page's ?note=&noteIn=)
             uid: 0,
             serviceURL: 'ws_resv.php',
             newLabel: 'Save New Note',
@@ -656,6 +657,67 @@
         return $filterWrapper;
     }
 
+    // A note opened from the header search (the page's ?note=<id>&noteIn=<link type>, or the focusNoteId setting):
+    // the first viewer of that link type turns to the page holding the note and highlights it. Once per page, so
+    // viewers opened later just show their notes.
+    var focusUsed = false;
+
+    function takeFocusNote(settings) {
+        if (settings.focusNoteId > 0) {
+            return settings.focusNoteId;
+        }
+        if (focusUsed) {
+            return 0;
+        }
+
+        var params = new URLSearchParams(window.location.search);
+        var id = parseInt(params.get('note'), 10);
+
+        if (id > 0 && params.get('noteIn') === String(settings.linkType)) {
+            focusUsed = true;
+            return id;
+        }
+        return 0;
+    }
+
+    function focusNote(settings, dtTable, noteId) {
+        // after the first load, ask where the note is in this same list (same view, sort and search), then page to it
+        dtTable.one('draw', function () {
+            $.getJSON(settings.serviceURL, $.extend({}, dtTable.ajax.params(), {
+                cmd: 'getNotePosition',
+                linkType: settings.linkType,
+                linkId: settings.linkId,
+                noteId: noteId
+            })).done(function (data) {
+                if (!data || typeof data.position !== 'number' || data.position < 0) {
+                    return;
+                }
+
+                var len = dtTable.page.len();
+                var page = len > 0 ? Math.floor(data.position / len) : 0;
+
+                if (page !== dtTable.page()) {
+                    dtTable.one('draw', function () {
+                        highlightNote(dtTable, noteId);
+                    });
+                    dtTable.page(page).draw('page');
+                } else {
+                    highlightNote(dtTable, noteId);
+                }
+            });
+        });
+    }
+
+    function highlightNote(dtTable, noteId) {
+        dtTable.rows({page: 'current'}).every(function () {
+            if (parseInt(this.data().NoteId, 10) === noteId) {
+                var node = this.node();
+                $(node).addClass('hhk-note-focus');
+                node.scrollIntoView({block: 'center', behavior: 'smooth'});
+            }
+        });
+    }
+
     function createViewer($wrapper, settings) {
         
         if (settings.linkId >= 0) {
@@ -713,6 +775,12 @@
             }
 
             var dtTable = $table.DataTable(dtSettings);
+
+            // a note opened from the header search: page to it and highlight it
+            var focusId = takeFocusNote(settings);
+            if (focusId > 0) {
+                focusNote(settings, dtTable, focusId);
+            }
 
             actions($wrapper, settings, dtTable);
             

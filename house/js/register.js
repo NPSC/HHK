@@ -1784,6 +1784,12 @@ $(document).ready(function () {
         active: defaultTab
     });
 
+    // register.php?tab=staffnotes (a staff note opened from the header search): switch to Staff Notes after the tabs
+    // are built, so beforeActivate sets up its notes viewer, which pages to the note (?note=)
+    if ($('#openStaffNotes').val() === '1' && $('#liStaffNotes').length > 0) {
+        $('#mainTabs').tabs('option', 'active', $('#mainTabs').tabs('instance').tabs.index($('#liStaffNotes')));
+    }
+
 
     // Calendar date goto button.
     $('#calendar .fc-header-toolbar .fc-toolbar-chunk:nth-child(2)').html($('#divGoto').show());

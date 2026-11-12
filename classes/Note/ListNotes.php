@@ -164,4 +164,32 @@ class ListNotes {
 
     }
 
+    /**
+     * Where a note sits in a notes viewer's list: its index in the same query the viewer pages through (same view,
+     * sort and search, from the viewer's own DataTables parameters), just without the page limit. The viewer turns to
+     * index / page length and highlights it (opening a note from the header search).
+     *
+     * @param array $parms the viewer's DataTables request parameters (order, columns, search)
+     * @return int the note's index, or -1 when it isn't in this list
+     */
+    public static function findNotePosition(\PDO $dbh, int $linkId, $linkType, array $parms, $concatNotes, int $idNote): int {
+
+        if ($idNote < 1) {
+            return -1;
+        }
+
+        $parms['start'] = 0;
+        $parms['length'] = -1;
+
+        $list = self::loadList($dbh, $linkId, $linkType, $parms, $concatNotes);
+
+        foreach (array_values($list['data'] ?? []) as $i => $row) {
+            if (intval($row['NoteId'] ?? 0) == $idNote) {
+                return $i;
+            }
+        }
+
+        return -1;
+    }
+
 }

@@ -300,6 +300,17 @@ try {
         break;
 
 
+    case 'getNotePosition':
+        // where a note is in a notes viewer's list, so the viewer can page to it (header search)
+
+        $linkType = filter_input(INPUT_GET, 'linkType', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?? '';
+        $idLink = intval(filter_input(INPUT_GET, 'linkId', FILTER_SANITIZE_NUMBER_INT) ?? 0, 10);
+        $idNote = intval(filter_input(INPUT_GET, 'noteId', FILTER_SANITIZE_NUMBER_INT) ?? 0, 10);
+
+        $events = ['position' => ListNotes::findNotePosition($dbh, $idLink, $linkType, $_GET, $uS->ConcatVisitNotes, $idNote)];
+
+        break;
+
     case 'saveNote':
 
         $data = '';

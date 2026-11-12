@@ -598,6 +598,7 @@ if($uS->useOnlineReferral){
         <input  type="hidden" id="receiptPaymentId" value='<?php echo $receiptPaymentId; ?>' />
         <input  type="hidden" id="receiptBilledToEmail" value='<?php echo $receiptBilledToEmail; ?>' />
         <input  type="hidden" id="defaultTab" value='<?php echo $defaultRegisterTab; ?>' />
+        <input  type="hidden" id="openStaffNotes" value='<?php echo (filter_input(INPUT_GET, 'tab') === 'staffnotes' ? '1' : ''); ?>' />
         <input  type="hidden" id="patientLabel" value='<?php echo $labels->getString('MemberType', 'patient', 'Patient'); ?>' />
         <input  type="hidden" id="guestLabel" value='<?php echo $labels->getString('MemberType', 'guest', 'Guest'); ?>' />
         <input  type="hidden" id="visitorLabel" value='<?php echo $labels->getString('MemberType', 'visitor', 'Guest'); ?>' />

@@ -213,11 +213,15 @@ class GlobalSearch {
                 WHERE s.`idName` = x.`Entity_Id` AND s.`Status` = 'a' LIMIT 1), NULL) AS `Room`,
             IF(x.`Entity_Type` = 'person', (SELECT g.`Description` FROM `name_demog` nd JOIN `gen_lookups` g
                 ON g.`Table_Name` = 'NoReturnReason' AND g.`Code` = nd.`No_Return` WHERE nd.`idName` = x.`Entity_Id` LIMIT 1), NULL) AS `No_Return`,
-            IF(x.`Entity_Type` = 'person', (SELECT nd.`Guest_Photo_Id` FROM `name_demog` nd WHERE nd.`idName` = x.`Entity_Id` LIMIT 1), 0) AS `Photo_Id`
+            IF(x.`Entity_Type` = 'person', (SELECT nd.`Guest_Photo_Id` FROM `name_demog` nd WHERE nd.`idName` = x.`Entity_Id` LIMIT 1), 0) AS `Photo_Id`,
+            -- a reservation note whose reservation checked in opens on its latest visit: 'idVisit,span,idPrimaryGuest'
+            IF(x.`Entity_Type` = 'note' AND x.`Link_Type` = 'reservation', (SELECT CONCAT_WS(',', vn.`idVisit`, vn.`Span`, vn.`idPrimaryGuest`)
+                FROM `visit` vn WHERE vn.`idReservation` = x.`Link_Id` ORDER BY vn.`idVisit` DESC, vn.`Span` DESC LIMIT 1), NULL) AS `Note_Visit`
         FROM (
             SELECT si.`Entity_Type`, si.`Entity_Id`, si.`idName`, si.`idPsg`, si.`Link_Type`, si.`Link_Id`, si.`Title`, si.`Subtitle`,
                 si.`Status`, si.`Detail`,
-                ROW_NUMBER() OVER (PARTITION BY si.`Entity_Type` ORDER BY $score DESC, si.`Sort_Date` DESC, si.`Entity_Id` DESC) AS `rn`,
+                -- each section newest first (when the record last changed), the closer match first on a tie
+                ROW_NUMBER() OVER (PARTITION BY si.`Entity_Type` ORDER BY si.`Sort_Date` DESC, $score DESC, si.`Entity_Id` DESC) AS `rn`,
                 COUNT(*) OVER (PARTITION BY si.`Entity_Type`) AS `Type_Total`
             FROM `search_index` si
             WHERE " . implode("\n AND ", $where) . "
@@ -446,15 +450,27 @@ class GlobalSearch {
                 $detail = json_decode($r['Detail'] ?? '', true);
                 return 'ShowInvoice.php?invnum=' . urlencode((string)($detail['invoiceNumber'] ?? ''));
             case 'note':
+                // to what the note is attached, with note/noteIn for the notes viewer there to page to it and
+                // highlight it (notesViewer.js)
+                $note = fn(string $viewer) => ['note' => $id, 'noteIn' => $viewer];
+
                 switch ($r['Link_Type']) {
                     case 'reservation':
-                        return 'Reserve.php?rid=' . $linkId;
+                        // checked in: the latest visit, whose dialog lists the reservation's notes
+                        if (!empty($r['Note_Visit'])) {
+                            [$idVisit, $span, $idPrimary] = array_map('intval', explode(',', $r['Note_Visit']) + [0, 0, 0]);
+                            return 'GuestEdit.php?' . http_build_query(['id' => $idPrimary > 0 ? $idPrimary : $idName]
+                                + ($idPsg > 0 ? ['psg' => $idPsg] : []) + ['vid' => $idVisit, 'span' => $span] + $note('visit'));
+                        }
+                        return 'Reserve.php?' . http_build_query(['rid' => $linkId] + $note('reservation'));
                     case 'staff':
-                        return 'register.php';
+                        return 'register.php?' . http_build_query(['tab' => 'staffnotes'] + $note('staff'));
                     case 'room':
                         return 'RoomStatus.php';
                     case 'member':
                         return 'GuestEdit.php?id=' . $linkId;
+                    case 'psg':
+                        return $guest(['tab' => self::PSG_TAB] + $note('psg'));
                     default:
                         return $guest(['tab' => self::PSG_TAB]);
                 }

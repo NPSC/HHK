@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS `search_index` (
     `Title` VARCHAR(255) NOT NULL DEFAULT '',
     `Subtitle` VARCHAR(255) NOT NULL DEFAULT '',
     `Status` VARCHAR(15) NOT NULL DEFAULT '',
-    `Sort_Date` DATE NULL,
+    `Sort_Date` DATETIME NULL,   -- when the record last changed (Last_Updated, else when it was made); results sort on it
     `Detail` MEDIUMTEXT NULL,
     `Search_Text` MEDIUMTEXT NOT NULL,
     `Updated` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS `search_index` (
     INDEX `idx_si_name` (`idName`),
     FULLTEXT INDEX `ft_search_text` (`Search_Text`)
 ) ENGINE = InnoDB; -- ;
+
+-- a date before index version 6; now a date and time, so edits on the same day still sort
+ALTER TABLE `search_index` MODIFY COLUMN `Sort_Date` DATETIME NULL; -- ;
 
 SET SESSION innodb_ft_enable_stopword = ON; -- ;
 
@@ -135,7 +138,7 @@ BEGIN
             CONCAT_WS(' ', NULLIF(n.Name_First, ''), IF(n.Name_Nickname <> '', CONCAT('(', n.Name_Nickname, ')'), NULL), NULLIF(n.Name_Last, ''))), 255),
         '',
         n.Member_Status,
-        DATE(n.Last_Updated),
+        IFNULL(n.Last_Updated, n.`Timestamp`),
         JSON_OBJECT(
             'phone', (SELECT np.Phone_Num FROM name_phone np WHERE np.idName = n.idName AND np.Phone_Code = n.Preferred_Phone LIMIT 1),
             'phones', (SELECT GROUP_CONCAT(np.Phone_Num SEPARATOR '|') FROM name_phone np WHERE np.idName = n.idName AND np.Phone_Num <> ''),
@@ -179,7 +182,7 @@ BEGIN
         LEFT(IFNULL((SELECT GROUP_CONCAT(CONCAT_WS(' ', m.Name_First, m.Name_Last) ORDER BY m.Name_Last SEPARATOR ', ')
             FROM name_guest ng JOIN `name` m ON m.idName = ng.idName WHERE ng.idPsg = p.idPsg AND ng.idName <> p.idPatient), ''), 255),
         p.`Status`,
-        DATE(p.Last_Updated),
+        IFNULL(p.Last_Updated, p.`Timestamp`),
         NULL,
         CONCAT_WS(' ',
             p.idPsg, si_w(p.Title),
@@ -212,7 +215,7 @@ BEGIN
             CONCAT(DATE_FORMAT(IFNULL(r.Actual_Arrival, r.Expected_Arrival), '%c/%e/%Y'), ' - ', IFNULL(DATE_FORMAT(IFNULL(r.Actual_Departure, r.Expected_Departure), '%c/%e/%Y'), '')),
             ls.Title), 255),
         r.`Status`,
-        DATE(IFNULL(r.Actual_Arrival, r.Expected_Arrival)),
+        IFNULL(r.Last_Updated, r.`Timestamp`),
         NULL,
         CONCAT_WS(' ',
             r.idReservation,
@@ -255,7 +258,7 @@ BEGIN
             CONCAT(DATE_FORMAT(v.Arrival_Date, '%c/%e/%Y'), ' - ', IFNULL(DATE_FORMAT(IFNULL(v.Actual_Departure, v.Expected_Departure), '%c/%e/%Y'), '')),
             vs.Description), 255),
         v.`Status`,
-        DATE(v.Arrival_Date),
+        IFNULL(v.Last_Updated, v.`Timestamp`),
         NULL,
         CONCAT_WS(' ',
             -- the reservation number too: a checked-in reservation is only listed as its visit
@@ -287,7 +290,11 @@ DROP procedure IF EXISTS `si_invoice`; -- ;
 
 CREATE PROCEDURE `si_invoice`(IN pId INT, IN pName INT)
 BEGIN
-    DELETE FROM `search_index` WHERE `Entity_Type` = 'invoice' AND (pId IS NULL OR `Entity_Id` = pId) AND (pName IS NULL OR `idName` = pName);
+    -- pName: invoices billed to that person, and those for visits where they're the primary guest (their name is in
+    -- the search text either way, so a rename reaches both)
+    DELETE FROM `search_index` WHERE `Entity_Type` = 'invoice' AND (pId IS NULL OR `Entity_Id` = pId)
+        AND (pName IS NULL OR `idName` = pName OR `Entity_Id` IN (SELECT iv.idInvoice FROM invoice iv
+            JOIN visit vv ON vv.idVisit = iv.Order_Number AND vv.Span = iv.Suborder_Number WHERE vv.idPrimaryGuest = pName));
 
     INSERT INTO `search_index` (`Entity_Type`, `Entity_Id`, `idName`, `idPsg`, `Link_Id`, `Title`, `Subtitle`, `Status`, `Sort_Date`, `Detail`, `Search_Text`)
     SELECT
@@ -295,20 +302,31 @@ BEGIN
         LEFT(CONCAT('Invoice ', i.Invoice_Number, ' - ',
             IF(n.Record_Company = 1 AND n.Company <> '', n.Company, CONCAT_WS(' ', NULLIF(n.Name_First, ''), NULLIF(n.Name_Last, '')))), 255),
         LEFT(CONCAT_WS(', ', DATE_FORMAT(i.Invoice_Date, '%c/%e/%Y'), CONCAT('$', FORMAT(i.Amount, 2)),
-            IF(i.Balance <> 0, CONCAT('balance $', FORMAT(i.Balance, 2)), NULL)), 255),
+            IF(i.Balance <> 0, CONCAT('balance $', FORMAT(i.Balance, 2)), NULL),
+            -- billed to someone else (a company, an agent) for a guest's visit: whose visit it was
+            IF(vg.idName IS NOT NULL AND vg.idName <> i.Sold_To_Id,
+                CONCAT('for ', CONCAT_WS(' ', NULLIF(vg.Name_First, ''), NULLIF(vg.Name_Last, ''))), NULL)), 255),
         i.`Status`,
-        DATE(i.Invoice_Date),
+        IFNULL(i.Last_Updated, i.`Timestamp`),
         -- amount and balance give the paid / partially paid / unpaid pill (GlobalSearch::invoicePill)
         JSON_OBJECT('invoiceNumber', i.Invoice_Number, 'amount', i.Amount, 'balance', i.Balance),
         CONCAT_WS(' ',
             si_w(i.Invoice_Number),
             si_w(n.Name_First), si_w(n.Name_Last), si_w(n.Company),
+            -- the visit's guest and patient too, so a visit's invoices are found by their names whoever was billed
+            si_w(vg.Name_First), si_w(vg.Name_Last), si_w(vg.Name_Nickname),
+            si_w(vp.Name_First), si_w(vp.Name_Last),
             si_w(CAST(i.Amount AS CHAR)), si_w(i.Description)
         )
     FROM invoice i
         LEFT JOIN `name` n ON n.idName = i.Sold_To_Id
+        -- a visit's invoices: Order_Number is the visit, Suborder_Number its span
+        LEFT JOIN visit v ON i.Order_Number > 0 AND v.idVisit = i.Order_Number AND v.Span = i.Suborder_Number
+        LEFT JOIN `name` vg ON vg.idName = v.idPrimaryGuest
+        LEFT JOIN hospital_stay vhs ON vhs.idHospital_stay = v.idHospital_stay
+        LEFT JOIN `name` vp ON vp.idName = vhs.idPatient
     WHERE i.Deleted = 0
-        AND (pId IS NULL OR i.idInvoice = pId) AND (pName IS NULL OR i.Sold_To_Id = pName);
+        AND (pId IS NULL OR i.idInvoice = pId) AND (pName IS NULL OR i.Sold_To_Id = pName OR v.idPrimaryGuest = pName);
 END -- ;
 
 
@@ -331,7 +349,7 @@ BEGIN
                 CONCAT(DATE_FORMAT(hs.Arrival_Date, '%c/%e/%Y'), ' - ', IFNULL(DATE_FORMAT(IFNULL(hs.Actual_Departure, hs.Expected_Departure), '%c/%e/%Y'), ''))),
             dg.Description), 255),
         hs.`Status`,
-        DATE(hs.Arrival_Date),
+        IFNULL(hs.Last_Updated, hs.`Timestamp`),
         JSON_OBJECT('mrns', NULLIF(hs.MRN, '')),
         CONCAT_WS(' ',
             si_w(hs.MRN),
@@ -371,7 +389,7 @@ BEGIN
             (SELECT CONCAT('Invoice ', GROUP_CONCAT(i.Invoice_Number SEPARATOR ', '))
                 FROM payment_invoice pin JOIN invoice i ON i.idInvoice = pin.Invoice_Id WHERE pin.Payment_Id = p.idPayment)), 255),
         p.Status_Code,
-        DATE(p.Payment_Date),
+        IFNULL(p.Last_Updated, p.`Timestamp`),
         NULL,
         CONCAT_WS(' ',
             p.idPayment,
@@ -411,11 +429,11 @@ BEGIN
         LEFT(CONCAT_WS(', ', NULLIF(CONCAT_WS(' ', NULLIF(nn.Name_First, ''), NULLIF(nn.Name_Last, '')), ''), NULLIF(x.User_Name, ''),
             DATE_FORMAT(x.`Timestamp`, '%c/%e/%Y')), 255),
         x.`Status`,
-        DATE(x.`Timestamp`),
+        IFNULL(x.Last_Updated, x.`Timestamp`),
         JSON_OBJECT('text', LEFT(x.txt, 4000)),
         CONCAT_WS(' ', x.Title, x.txt, si_w(nn.Name_First), si_w(nn.Name_Last))
     FROM (
-        SELECT nt.idNote, nt.Title, nt.User_Name, nt.`Status`, nt.`Timestamp`, si_strip(nt.Note_Text) AS txt,
+        SELECT nt.idNote, nt.Title, nt.User_Name, nt.`Status`, nt.`Timestamp`, nt.Last_Updated, si_strip(nt.Note_Text) AS txt,
             IFNULL(ln.linkType, '') AS linkType, IFNULL(ln.idLink, 0) AS idLink,
             CASE ln.linkType
                 WHEN 'reservation' THEN IFNULL(r.idGuest, 0)
@@ -858,5 +876,7 @@ END -- ;
 --   3 invoice amount and balance (payment status pill)
 --   4 reservation number on visits
 --   5 visit span in the title (Visit #10-1) and searchable as typed
+--   6 Sort_Date is when each record last changed (results are listed newest first)
+--   7 a visit's invoices also found by the visit's guest and patient, whoever was billed
 --
-CALL si_backfill(5); -- ;
+CALL si_backfill(7); -- ;

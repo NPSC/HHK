@@ -1559,3 +1559,9 @@ input:checked + .hhk-slider:before {
 	background-color: #5c9ccc;
 	color: white;
 }
+
+/* a note opened from the header search (notesViewer.js) */
+table.dataTable tbody tr.hhk-note-focus > * {
+	background-color: #fff3b0 !important;
+	box-shadow: none !important;
+}
