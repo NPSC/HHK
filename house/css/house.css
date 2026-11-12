@@ -1488,6 +1488,13 @@ input:checked + .hhk-slider:before {
 	min-width: 0;
 }
 
+.hhk-gs-right {
+	flex: none;
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+}
+
 .hhk-gs-photo {
 	flex: none;
 	width: 36px;
@@ -1517,6 +1524,32 @@ input:checked + .hhk-slider:before {
 	font-style: italic;
 	opacity: .85;
 	white-space: normal;
+}
+
+.ui-autocomplete .hhk-gs-pill {
+	margin-left: .5em;
+	padding: 0 .6em;
+	border-radius: 1em;
+	font-size: .9em;
+	font-weight: normal;
+	color: white;
+	white-space: nowrap;
+}
+
+.ui-autocomplete .hhk-gs-pill-paid {
+	background-color: #2e7d32;
+}
+
+.ui-autocomplete .hhk-gs-pill-partial {
+	background-color: #b26a00;
+}
+
+.ui-autocomplete .hhk-gs-pill-unpaid {
+	background-color: #c62828;
+}
+
+.ui-autocomplete .hhk-gs-pill-carried {
+	background-color: #757575;
 }
 
 .ui-autocomplete .hhk-gs-match {

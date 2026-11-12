@@ -54,6 +54,30 @@ class GlobalSearchTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, array<string, mixed>, string}>
+     */
+    public static function invoices(): array
+    {
+        return [
+            'paid' => ['p', ['amount' => 25.00, 'balance' => 0.00], 'paid'],
+            'unpaid' => ['up', ['amount' => 25.00, 'balance' => 25.00], 'unpaid'],
+            'partially paid' => ['up', ['amount' => 25.00, 'balance' => 15.00], 'partial'],
+            'unpaid with nothing owing' => ['up', ['amount' => 25.00, 'balance' => 0.00], 'paid'],
+            'carried' => ['c', ['amount' => 25.00, 'balance' => 25.00], 'carried'],
+            'string amounts' => ['up', ['amount' => '25.0000', 'balance' => '25.00'], 'unpaid'],
+            'credit invoice owing' => ['up', ['amount' => -40.00, 'balance' => -40.00], 'unpaid'],
+            'no amounts indexed yet' => ['up', [], 'paid'],
+        ];
+    }
+
+    /** @param array<string, mixed> $detail */
+    #[DataProvider('invoices')]
+    public function testInvoicePill(string $status, array $detail, string $style): void
+    {
+        $this->assertSame($style, GlobalSearch::invoicePill($status, $detail)['style']);
+    }
+
+    /**
      * The search index SQL is loaded by splitting on its statement marker; a comment that mentions the marker
      * cuts a statement in half (this happened once while writing it).
      */

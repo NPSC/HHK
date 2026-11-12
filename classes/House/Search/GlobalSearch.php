@@ -3,7 +3,7 @@
 namespace HHK\House\Search;
 
 use HHK\sec\SecurityComponent;
-use HHK\SysConst\VolMemberType;
+use HHK\SysConst\{InvoiceStatus, VolMemberType};
 
 /**
  * GlobalSearch.php
@@ -272,6 +272,7 @@ class GlobalSearch {
         if ($type == 'invoice') {
             // opens in pag.js showInvoice()'s dialog, like every other invoice link
             $item['invoiceNumber'] = (string)($detail['invoiceNumber'] ?? '');
+            $item['pill'] = self::invoicePill((string)$r['Status'], $detail);
         }
 
         if ($type == 'payment') {
@@ -362,6 +363,34 @@ class GlobalSearch {
         }
 
         return null;
+    }
+
+    /**
+     * The payment-status pill for an invoice: carried (rolled into another invoice), paid (status paid, or nothing
+     * left owing), unpaid (the whole amount owing) or partially paid (some of it owing).
+     *
+     * @param array<string, mixed> $detail the invoice's search_index Detail (amount, balance)
+     * @return array{label: string, style: string}
+     */
+    public static function invoicePill(string $status, array $detail): array {
+
+        if ($status == InvoiceStatus::Carried) {
+            return ['label' => 'Carried', 'style' => 'carried'];
+        }
+
+        // compared in cents, so 25.00 and '25.0000' agree
+        $balance = (int)round(floatval($detail['balance'] ?? 0) * 100);
+        $amount = (int)round(floatval($detail['amount'] ?? 0) * 100);
+
+        if ($status == InvoiceStatus::Paid || $balance == 0) {
+            return ['label' => 'Paid', 'style' => 'paid'];
+        }
+
+        if ($balance == $amount) {
+            return ['label' => 'Unpaid', 'style' => 'unpaid'];
+        }
+
+        return ['label' => 'Partially Paid', 'style' => 'partial'];
     }
 
     /** About 140 characters of note text around the first word matched. */

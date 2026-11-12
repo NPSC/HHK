@@ -293,10 +293,11 @@ BEGIN
         LEFT(CONCAT('Invoice ', i.Invoice_Number, ' - ',
             IF(n.Record_Company = 1 AND n.Company <> '', n.Company, CONCAT_WS(' ', NULLIF(n.Name_First, ''), NULLIF(n.Name_Last, '')))), 255),
         LEFT(CONCAT_WS(', ', DATE_FORMAT(i.Invoice_Date, '%c/%e/%Y'), CONCAT('$', FORMAT(i.Amount, 2)),
-            IF(i.Balance <> 0, CONCAT('balance $', FORMAT(i.Balance, 2)), NULL), ist.Description), 255),
+            IF(i.Balance <> 0, CONCAT('balance $', FORMAT(i.Balance, 2)), NULL)), 255),
         i.`Status`,
         DATE(i.Invoice_Date),
-        JSON_OBJECT('invoiceNumber', i.Invoice_Number),
+        -- amount and balance give the paid / partially paid / unpaid pill (GlobalSearch::invoicePill)
+        JSON_OBJECT('invoiceNumber', i.Invoice_Number, 'amount', i.Amount, 'balance', i.Balance),
         CONCAT_WS(' ',
             si_w(i.Invoice_Number),
             si_w(n.Name_First), si_w(n.Name_Last), si_w(n.Company),
@@ -304,7 +305,6 @@ BEGIN
         )
     FROM invoice i
         LEFT JOIN `name` n ON n.idName = i.Sold_To_Id
-        LEFT JOIN gen_lookups ist ON ist.Table_Name = 'Invoice_Status' AND ist.Code = i.`Status`
     WHERE i.Deleted = 0
         AND (pId IS NULL OR i.idInvoice = pId) AND (pName IS NULL OR i.Sold_To_Id = pName);
 END -- ;
@@ -853,5 +853,6 @@ END -- ;
 -- Backfill: the first load, and once more each time this version goes up.
 --   1 people, PSGs, reservations, visits, invoices, hospital stays, notes
 --   2 payments; person id
+--   3 invoice amount and balance (payment status pill)
 --
-CALL si_backfill(2); -- ;
+CALL si_backfill(3); -- ;

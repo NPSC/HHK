@@ -184,26 +184,37 @@
                 });
             },
 
+            // laid out like the name search's rows (createAutoComplete.js): photo, then the name and details on the
+            // left, and the chips (room, member status, no return, invoice status, matched on) pushed to the right
             _renderItem: function (ul, item) {
                 var $title = $('<div>').addClass('hhk-gs-title').append($('<span>').addClass('autocompleteName').text(item.title));
 
-                if (item.room) {
-                    $title.append($('<span>').addClass('autocompleteRoom').text('Room ' + item.room));
-                }
-                if (item.memberStatus) {
-                    $title.append($('<span>').addClass('autocompleteMemStatus').text(item.memberStatus));
-                }
-                if (item.noReturn) {
-                    $title.append($('<span>').addClass('autocompleteNoReturn').text(item.noReturn));
-                }
-
-                var $main = $('<div>').addClass('hhk-gs-main').append($title);
+                var $main = $('<div>').addClass('hhk-gs-main left').append($title);
 
                 if (item.subtitle) {
                     $main.append($('<div>').addClass('hhk-gs-sub').text(item.subtitle));
                 }
                 if (item.snippet) {
                     $main.append(this._highlight($('<div>').addClass('hhk-gs-snippet'), item.snippet));
+                }
+
+                var $right = $('<div>').addClass('hhk-gs-right right');
+
+                if (item.memberStatus) {
+                    $right.append($('<span>').addClass('autocompleteMemStatus').text(item.memberStatus));
+                }
+                if (item.noReturn) {
+                    $right.append($('<span>').addClass('autocompleteNoReturn').text(item.noReturn));
+                }
+                if (item.room) {
+                    $right.append($('<span>').addClass('autocompleteRoom').text('Room ' + item.room));
+                }
+                // invoices: paid / partially paid / unpaid / carried
+                if (item.pill) {
+                    $right.append($('<span>').addClass('hhk-gs-pill hhk-gs-pill-' + item.pill.style).text(item.pill.label));
+                }
+                if (item.matchedOn) {
+                    $right.append($('<span>').addClass('hhk-gs-match').text(item.matchedOn + ': ' + item.matchedValue));
                 }
 
                 var $row = $('<div>').addClass('hhk-gs-item');
@@ -217,12 +228,13 @@
 
                 $row.append($main);
 
-                if (item.matchedOn) {
-                    $row.append($('<span>').addClass('hhk-gs-match').text(item.matchedOn + ': ' + item.matchedValue));
+                if ($right.children().length > 0) {
+                    $row.append($right);
                 }
 
                 return $('<li>').append($row).appendTo(ul);
             },
+
 
             // the searched words in bold, built from text nodes so nothing in the note is treated as markup
             _highlight: function ($el, text) {
