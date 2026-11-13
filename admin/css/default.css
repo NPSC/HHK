@@ -24,7 +24,8 @@ body.testbody {
   display: none;
 }
 
-.navbar {
+/* the header search's results menu (css/globalSearch.css) takes the same colours */
+.navbar, .ui-autocomplete {
 	--nav-bg-color: #459e00;
 	--nav-active-color: #2d6700;
 	--nav-text-color: #fff;

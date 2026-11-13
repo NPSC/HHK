@@ -98,6 +98,12 @@ $(document).ready(function () {
         $('#addrsTabs').tabs("option", "active", tbIndex);
     }
 
+    // NameEdit.php?id=..&note=..&noteIn=member (a note opened from the header search): open Notes, whose viewer pages
+    // to the note (notesViewer.js)
+    if (memData.id > 0 && new URLSearchParams(window.location.search).get('noteIn') === 'member' && $('#notes').length > 0) {
+        tabs.tabs('option', 'active', tabs.find('.ui-tabs-nav > li').index($('#notes')));
+    }
+
     // relationship dialog
     $("#submit").dialog({
         autoOpen: false,
@@ -412,30 +418,6 @@ $(document).ready(function () {
     addrPrefs(memData);
     verifyAddrs('div#divaddrTabs');
 
-    createAutoComplete($('#txtsearch'), 3, {cmd: "srrel", basis: ($('#rbmemEmail').prop("checked") ? 'e' : 'm'), id: 0}, 
-        function( item ) {
-            if (item.id === 'i') {
-                // New Individual
-                window.location = "NameEdit.php?cmd=newind";
-                return;
-            } else if (item.id === 'o') {
-                window.location = "NameEdit.php?cmd=neworg";
-                return;
-            }
-
-            var cid = parseInt(item.id, 10);
-            if (isNumber(cid)) {
-                window.location = "NameEdit.php?id=" + cid;
-                return;
-            }
-
-            // e.g. "No one found"
-            return false;
-        }, 
-        false, 
-        "liveNameSearch.php"
-    );
-
     createAutoComplete($('#txtRelSch'), 3, {cmd: 'srrel', id: memData.id, nonly: '1'}, 
         function (item) {
             var rId = parseInt(item.id, 10);
@@ -452,18 +434,6 @@ $(document).ready(function () {
         $('#hdnRelCode')
     );
 
-    // Member search letter input box
-    $('#txtsearch').keypress(function (event) {
-        var mm = $(this).val();
-        if (event.keyCode == '13') {
-            if (mm == '' || !isNumber(parseInt(mm, 10))) {
-                alert("Don't press the return key unless you enter an Id.");
-                event.preventDefault();
-            } else {
-                window.location = "NameEdit.php?id=" + mm;
-            }
-        }
-    });
     $('input.hhk-check-button').click(function () {
         if ($(this).prop('id') == 'exAll') {
             $('input.hhk-ex').prop('checked', true);

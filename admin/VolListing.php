@@ -138,6 +138,7 @@ if (count($rows) > 0) {
         <?php echo NOTY_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
+        <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <link href="../css/datatables.min.css" rel="stylesheet">
 
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>

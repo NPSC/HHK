@@ -210,6 +210,7 @@ $ip_tbl->addHeaderTr(HTMLTable::makeTh('Name') . HTMLTable::makeTh('IP Address')
 		<?php echo NOTY_CSS; ?>
 		<?php echo GRID_CSS; ?>
 		<?php echo NAVBAR_CSS; ?>
+		<?php echo BOOTSTRAP_ICONS_CSS; ?>
 
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS ?>"></script>

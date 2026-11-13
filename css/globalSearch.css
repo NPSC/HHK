@@ -1,0 +1,234 @@
+/*
+ * globalSearch.css
+ *
+ * The header search (js/globalSearch.js): the box in the navbar, its results menu, and the highlight on a note opened
+ * from it. Loaded with the box by SitePage::globalSearchMarkup() on house and admin pages alike, so it doesn't rely on
+ * either site's own stylesheet; the results' colours come from that site's --nav-bg-color / --nav-active-color.
+ */
+
+/* results menu basics (house.css has the same for its other autocompletes; admin's default.css doesn't) */
+.ui-autocomplete.hhk-gs-menu {
+	overflow-y: auto;
+	overflow-x: hidden;
+	min-width: fit-content;
+	z-index: 13000;
+}
+
+.ui-autocomplete.hhk-gs-menu li.ui-menu-item {
+	border-bottom: 1px solid #c1e3ec;
+}
+
+.ui-autocomplete.hhk-gs-menu .ui-state-active {
+	border: initial;
+	border-bottom: 1px solid #c1e3ec !important;
+	background: var(--nav-bg-color);
+	color: white;
+	font-weight: unset;
+	margin: 0;
+}
+
+/* chips: member status, no return, room */
+.ui-autocomplete.hhk-gs-menu .autocompleteName {
+	font-weight: bold;
+}
+
+.ui-autocomplete.hhk-gs-menu .autocompleteNoReturn,
+.ui-autocomplete.hhk-gs-menu .autocompleteMemStatus,
+.ui-autocomplete.hhk-gs-menu .autocompleteRoom {
+	color: white;
+	padding: 0 0.5em;
+	margin-left: 0.5em;
+}
+
+.ui-autocomplete.hhk-gs-menu .autocompleteNoReturn {
+	background-color: red;
+	border-radius: 0.5em;
+}
+
+.ui-autocomplete.hhk-gs-menu .autocompleteMemStatus {
+	background-color: gray;
+	border-radius: 0.5em;
+}
+
+.ui-autocomplete.hhk-gs-menu .autocompleteRoom {
+	background-color: #5c9ccc;
+	border-radius: 0.25em;
+}
+
+/* header search (js/globalSearch.js) */
+.hhk-gs-wrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex: 0 1 20em;
+	min-width: 6em;
+	/* centered in whatever room is left beside the brand (and the menu toggle on narrow screens) */
+	margin: 0 auto;
+}
+
+.hhk-gs-icon {
+	position: absolute;
+	left: .65em;
+	font-size: .85em;
+	line-height: 1;
+	color: #777;
+	pointer-events: none;
+}
+
+.hhk-gs-input {
+	width: 100%;
+	padding: .2em .7em .2em 2em;
+	border: 1px solid #c1c1c1;
+	border-radius: 1em;
+	font-size: .9em;
+}
+
+/* menu on one line (xl): a three column grid - title | search | menu. Nothing wraps. The title and menu columns
+   are equal while there's room, which keeps the search in the middle of the bar; as room runs out the search box
+   shrinks first (20em down to 6em), and only a title too long for the screen is cut short with an ellipsis */
+@media (min-width: 1200px) {
+	header.hhk-gs-navbar > .container-fluid {
+		display: grid;
+		grid-template-columns: minmax(auto, 1fr) minmax(6em, 20em) minmax(auto, 1fr);
+		align-items: center;
+	}
+	header.hhk-gs-navbar #global-title {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		/* about what's left beside a typical menu and the smallest search box */
+		max-width: max(8em, calc(100vw - 820px));
+	}
+	header.hhk-gs-navbar .navbar-nav {
+		flex-wrap: nowrap;
+	}
+	header.hhk-gs-navbar .navbar-nav .nav-link {
+		white-space: nowrap;
+	}
+	header.hhk-gs-navbar .hhk-gs-wrap {
+		margin: 0 1em;
+		min-width: 0;
+	}
+}
+
+.ui-autocomplete.hhk-gs-menu {
+	max-height: 75vh;
+}
+
+.ui-autocomplete.hhk-gs-menu li.hhk-gs-group {
+	display: flex;
+	justify-content: space-between;
+	padding: .4em .5em .2em;
+	font-size: .8em;
+	font-weight: bold;
+	background-color: #f3f8fb;
+	cursor: default;
+}
+
+.ui-autocomplete.hhk-gs-menu li.hhk-gs-msg {
+	font-weight: normal;
+	font-style: italic;
+	background-color: transparent;
+}
+
+.hhk-gs-group .hhk-gs-more {
+	margin-left: 1em;
+	font-weight: normal;
+	opacity: .75;
+}
+
+.hhk-gs-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75em;
+	font-size: .85em;
+}
+
+.hhk-gs-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.hhk-gs-right {
+	flex: none;
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+}
+
+.hhk-gs-photo {
+	flex: none;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.hhk-gs-nophoto {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	overflow: hidden;
+	background-color: #eef5fa;
+}
+
+.hhk-gs-nophoto svg {
+	width: 80%;
+	height: 80%;
+}
+
+.hhk-gs-sub {
+	opacity: .8;
+}
+
+.hhk-gs-snippet {
+	font-style: italic;
+	opacity: .85;
+	white-space: normal;
+}
+
+.ui-autocomplete .hhk-gs-pill {
+	margin-left: .5em;
+	padding: 0 .6em;
+	border-radius: 1em;
+	font-size: .9em;
+	font-weight: normal;
+	color: white;
+	white-space: nowrap;
+}
+
+.ui-autocomplete .hhk-gs-pill-paid {
+	background-color: #2e7d32;
+}
+
+.ui-autocomplete .hhk-gs-pill-partial {
+	background-color: #b26a00;
+}
+
+.ui-autocomplete .hhk-gs-pill-unpaid {
+	background-color: #c62828;
+}
+
+.ui-autocomplete .hhk-gs-pill-carried {
+	background-color: #757575;
+}
+
+.ui-autocomplete .hhk-gs-match {
+	white-space: nowrap;
+	padding: 0 .5em;
+	border-radius: .25em;
+	background-color: #5c9ccc;
+	color: white;
+}
+
+/* a note opened from the header search (notesViewer.js) */
+table.dataTable tbody tr.hhk-note-focus > * {
+	background-color: #fff3b0 !important;
+	box-shadow: none !important;
+}
+
+/* admin: New Individual / New Organization */
+.hhk-gs-new-icon {
+	margin-right: 0.4em;
+}

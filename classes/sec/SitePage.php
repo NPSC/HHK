@@ -488,21 +488,42 @@ class SitePage extends SecurityComponent {
     }
 
     /**
-     * The header search box (js/globalSearch.js, house/ws_search.php) for house pages whose user may use the search.
-     * The script is written here with the box so no page needs its own include.
+     * The header search box (js/globalSearch.js) for users who may use the search: on house pages it searches
+     * house/ws_search.php (guests, PSGs, reservations, visits, stays, invoices, payments, notes); on admin pages
+     * admin/liveNameSearch.php (people, organizations and their notes, opening NameEdit). Its stylesheet and script are
+     * written here with the box so no page needs its own includes.
      *
      * @return string
      */
     protected function globalSearchMarkup(): string {
 
-        if (strtolower($this->siteCode) !== WebSiteCode::House || !self::is_Authorized('ws_search.php')) {
+        $sites = [
+            WebSiteCode::House => [
+                'url' => 'ws_search.php',
+                'what' => 'people, PSGs, reservations, visits, hospital stays, invoices, payments and notes',
+                'by' => 'name, phone, email, MRN or number',
+            ],
+            WebSiteCode::Admin => [
+                'url' => 'liveNameSearch.php',
+                'what' => 'people, organizations and their notes',
+                'by' => 'name, phone, email, address or member id',
+            ],
+        ];
+
+        $site = $sites[strtolower($this->siteCode)] ?? null;
+
+        if ($site === null || !self::is_Authorized($site['url'])) {
             return '';
         }
 
-        return "<div class='hhk-gs-wrap'><i class='bi bi-search hhk-gs-icon' aria-hidden='true'></i><input type='search' id='hhkGlobalSearch' class='hhk-gs-input' placeholder='Search...' autocomplete='off'"
-            . " aria-label='Search people, PSGs, reservations, visits, hospital stays, invoices and notes'"
-            . " title='Search people, PSGs, reservations, visits, hospital stays, invoices and notes by name, phone, email, MRN or number' /></div>"
-            . "<script type='text/javascript' src='../js/globalSearch.js?v=" . \HHK\SysConst\CodeVersion::BUILD . "'></script>";
+        $v = '?v=' . \HHK\SysConst\CodeVersion::BUILD;
+
+        return "<link rel='stylesheet' type='text/css' href='../css/globalSearch.css" . $v . "' />"
+            . "<div class='hhk-gs-wrap'><i class='bi bi-search hhk-gs-icon' aria-hidden='true'></i><input type='search' id='hhkGlobalSearch' class='hhk-gs-input' placeholder='Search...' autocomplete='off'"
+            . " data-search-url='" . $site['url'] . "'"
+            . " aria-label='Search " . $site['what'] . "'"
+            . " title='Search " . $site['what'] . " by " . $site['by'] . "' /></div>"
+            . "<script type='text/javascript' src='../js/globalSearch.js" . $v . "'></script>";
     }
 
     /**

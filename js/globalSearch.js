@@ -16,7 +16,8 @@
 (function () {
     "use strict";
 
-    var SEARCH_URL = 'ws_search.php';
+    // the box's data-search-url (SitePage::globalSearchMarkup): house ws_search.php, admin liveNameSearch.php
+    var DEFAULT_SEARCH_URL = 'ws_search.php';
 
     // this file's ?v=build, reused for the scripts loaded on demand below
     var VERSION = (document.currentScript && document.currentScript.src.indexOf('?') > 0)
@@ -116,7 +117,7 @@
                     this.xhr.abort();
                 }
 
-                this.xhr = $.getJSON(SEARCH_URL, {cmd: 'search', q: term})
+                this.xhr = $.getJSON(this.element.data('search-url') || DEFAULT_SEARCH_URL, {cmd: 'search', q: term})
                     .done(function (data) {
                         if (data && data.gotopage) {
                             window.location.assign(data.gotopage);
@@ -129,12 +130,14 @@
 
                         self.tokens = data.tokens || [];
 
-                        if (!data.results || data.results.length === 0) {
-                            response([{type: 'msg', title: 'Nothing found'}]);
-                            return;
+                        var results = data.results || [];
+
+                        // only the admin search's New Individual / New Organization rows: say so above them
+                        if ($.grep(results, function (r) { return r.type !== 'new'; }).length === 0) {
+                            results = [{type: 'msg', title: 'Nothing found'}].concat(results);
                         }
 
-                        response(data.results);
+                        response(results);
                     })
                     .fail(function (jqxhr, status) {
                         if (status !== 'abort') {
@@ -188,6 +191,11 @@
             // left, and the chips (room, member status, no return, invoice status, matched on) pushed to the right
             _renderItem: function (ul, item) {
                 var $title = $('<div>').addClass('hhk-gs-title').append($('<span>').addClass('autocompleteName').text(item.title));
+
+                // admin's create rows
+                if (item.type === 'new') {
+                    $title.prepend($('<i>').addClass('bi bi-plus-lg hhk-gs-new-icon').attr('aria-hidden', 'true'));
+                }
 
                 var $main = $('<div>').addClass('hhk-gs-main left').append($title);
 

@@ -69,6 +69,7 @@ try {
         <?php echo NOTY_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
+        <?php echo BOOTSTRAP_ICONS_CSS; ?>
 
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
@@ -86,60 +87,9 @@ try {
             }
             $(document).ready(function() {
 
-                $.widget( "ui.autocomplete", $.ui.autocomplete, {
-                    _resizeMenu: function() {
-                        var ul = this.menu.element;
-                        ul.outerWidth( Math.max(
-                                ul.width( "" ).outerWidth() + 1,
-                                this.element.outerWidth()
-                        ) * 1.1 );
-                    }
-                });
-
                 var d=new Date();
                 $('#historyTabs').tabs();
 
-                createAutoComplete(
-                    $('#txtsearch'),
-                    3,
-                    {cmd: "srrel", id: 0},
-                    function( item ) {
-                        if (item.id === 'i') {
-                            // New Individual
-                            window.location = "NameEdit.php?cmd=newind";
-                        } else if (item.id === 'o') {
-                            window.location = "NameEdit.php?cmd=neworg";
-                        }
-
-                        var cid = parseInt(item.id, 10);
-                        if (isNumber(cid)) {
-                            window.location = "NameEdit.php?id=" + cid;
-                        }
-                    },
-                    false,
-                    "liveNameSearch.php",
-                    $('#txtBasis')
-                );
-
-                $('input[name="msearch"]').click(function () {
-                    if ($('#rbmemName').prop('checked')) {
-                        $('#txtBasis').val('m');
-                    } else {
-                        $('#txtBasis').val('e');
-                    }
-                });
-
-                $('#txtsearch').keypress(function (event) {
-                    var mm = $(this).val();
-                    if (event.keyCode == '13') {
-                        event.preventDefault();
-                        if (mm == '' || !isNumber(parseInt(mm, 10))) {
-                            alert("Don't press the return key unless you enter an Id.");
-                        } else {
-                            window.location = "NameEdit.php?id=" + mm;
-                        }
-                    }
-                });
                 $(".fc-icon-wrap").append("\u00A0"); //fix short icon buttons
                 $('#historyTabs').show();
                 
@@ -150,18 +100,6 @@ try {
 <?php echo $menuMarkup; ?>
         <div id="contentDiv">
             <h2><?php echo $wInit->pageHeading; ?></h2>
-            <div class="ui-widget ui-widget-content ui-corner-all hhk-widget-content mb-3"  style="background:#EFDBC2;">
-                <div style="border-width: 1px; border-color: gray; border-style: ridge; padding: 2px;">
-                    <form autocomplete="off">
-                    <span>Search: </span>
-                    <span style="margin: 0 10px;">
-                        <input type="radio" name="msearch" checked="checked" id="rbmemName" value="m" class="mr-1"/><label for="rbmemName">Name</label>
-                        <input type="radio" name="msearch" id="rbmemEmail" value="e" class="mx-1"/><label for="rbmemEmail">Email</label>
-                    </span><input type="hidden" id="txtBasis" value="m"/>
-                    <input type="search" id="txtsearch" size="20" autocomplete="off" title="Enter at least 3 characters to invoke search" />
-                    </form>
-                </div>
-            </div>
             <div id="historyTabs" class="hhk-widget-content mb-3" style="display:none;">
                 <ul>
                     <li><a href="#memHistory">Member History</a></li>

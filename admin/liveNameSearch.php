@@ -5,6 +5,7 @@ use HHK\SysConst\WebPageCode;
 use HHK\Tables\EditRS;
 use HHK\Exception\RuntimeException;
 use HHK\Member\MemberSearch;
+use HHK\House\Search\GlobalSearch;
 use HHK\Tables\WebSec\FbxRS;
 
 /**
@@ -34,6 +35,21 @@ $events = array();
 try {
 
 switch ($c) {
+
+    case 'search':
+        // the header search (js/globalSearch.js): people, organizations and person notes, opening on NameEdit
+
+        $term = (string)(filter_input(INPUT_GET, 'q', FILTER_UNSAFE_RAW) ?? '');
+
+        try {
+            $search = new GlobalSearch($term, 5, GlobalSearch::SITE_ADMIN);
+            $events = $search->search($dbh, GlobalSearch::allowedTypes(GlobalSearch::SITE_ADMIN), GlobalSearch::hiddenNoteLinks(GlobalSearch::SITE_ADMIN), (bool)$uS->ShowGuestPhoto);
+        } catch (\PDOException $e) {
+            // most likely the search index isn't installed (a host that refused CREATE TRIGGER)
+            $events = ['error' => 'Search is not available. Ask your administrator to run the site update.'];
+        }
+
+        break;
 
     case "srrel":
 

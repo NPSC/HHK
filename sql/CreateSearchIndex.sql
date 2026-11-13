@@ -10,7 +10,7 @@
 -- own step, so a host that refuses CREATE TRIGGER/FUNCTION (binary logging without log_bin_trust_function_creators)
 -- only loses search, not every routine that would have followed it.
 --
--- Builders:  si_person, si_psg, si_resv, si_visit, si_invoice, si_hstay, si_payment (pId, pName), si_note (pId)
+-- Builders:  si_person (individuals and organizations), si_psg, si_resv, si_visit, si_invoice, si_hstay, si_payment (pId, pName), si_note (pId)
 --            pId = the record's own id, pName = only records shown under that person (search_index.idName);
 --            (NULL, NULL) rebuilds the whole type. Each one deletes its rows, then re-inserts whatever still qualifies.
 -- Rebuild:   si_rebuild_all(); si_backfill(version) rebuilds once per index version (bump it at the bottom of this
@@ -129,12 +129,13 @@ DROP procedure IF EXISTS `si_person`; -- ;
 
 CREATE PROCEDURE `si_person`(IN pId INT, IN pName INT)
 BEGIN
-    DELETE FROM `search_index` WHERE `Entity_Type` = 'person' AND (pId IS NULL OR `Entity_Id` = pId) AND (pName IS NULL OR `idName` = pName);
+    -- individuals ('person') and organizations ('org', admin search only) from the same name records
+    DELETE FROM `search_index` WHERE `Entity_Type` IN ('person', 'org') AND (pId IS NULL OR `Entity_Id` = pId) AND (pName IS NULL OR `idName` = pName);
 
     INSERT INTO `search_index` (`Entity_Type`, `Entity_Id`, `idName`, `idPsg`, `Title`, `Subtitle`, `Status`, `Sort_Date`, `Detail`, `Search_Text`)
     SELECT
-        'person', n.idName, n.idName, 0,
-        LEFT(IF(TRIM(CONCAT(n.Name_First, n.Name_Last)) = '', n.Company,
+        IF(n.Record_Company = 1, 'org', 'person'), n.idName, n.idName, 0,
+        LEFT(IF(n.Record_Company = 1 OR TRIM(CONCAT(n.Name_First, n.Name_Last)) = '', n.Company,
             CONCAT_WS(' ', NULLIF(n.Name_First, ''), IF(n.Name_Nickname <> '', CONCAT('(', n.Name_Nickname, ')'), NULL), NULLIF(n.Name_Last, ''))), 255),
         '',
         n.Member_Status,
@@ -160,7 +161,7 @@ BEGIN
                 FROM name_address na WHERE na.idName = n.idName)
         )
     FROM `name` n
-    WHERE n.idName > 0 AND n.Record_Member = 1 AND n.Member_Status NOT IN ('u', 'TBD')
+    WHERE n.idName > 0 AND (n.Record_Member = 1 OR n.Record_Company = 1) AND n.Member_Status NOT IN ('u', 'TBD')
         AND (pId IS NULL OR n.idName = pId) AND (pName IS NULL OR n.idName = pName);
 END -- ;
 
@@ -472,8 +473,13 @@ BEGIN
     -- keep the index version marker (see si_backfill) across the rebuild
     SELECT IFNULL(MAX(`Entity_Id`), 0) INTO ver FROM `search_index` WHERE `Entity_Type` = '_version';
 
-    -- TRUNCATE also clears the deleted-document backlog the FULLTEXT index builds up from trigger churn
+    -- TRUNCATE also clears the deleted-document backlog the FULLTEXT index builds up from trigger churn. It recreates
+    -- the FULLTEXT index, which takes the session's stopword setting, so turn stopwords off for it as the table's
+    -- creation does (otherwise words like "will" or "com" stop matching after the first rebuild)
+    SET @si_stopword = @@SESSION.innodb_ft_enable_stopword;
+    SET SESSION innodb_ft_enable_stopword = OFF;
     TRUNCATE TABLE `search_index`;
+    SET SESSION innodb_ft_enable_stopword = @si_stopword;
 
     IF ver > 0 THEN
         INSERT INTO `search_index` (`Entity_Type`, `Entity_Id`, `Search_Text`) VALUES ('_version', ver, '');
@@ -878,5 +884,7 @@ END -- ;
 --   5 visit span in the title (Visit #10-1) and searchable as typed
 --   6 Sort_Date is when each record last changed (results are listed newest first)
 --   7 a visit's invoices also found by the visit's guest and patient, whoever was billed
+--   8 organizations (Entity_Type 'org', for the admin search)
+--   9 rebuild with stopwords off (rebuilds before this one recreated the FULLTEXT index with them on)
 --
-CALL si_backfill(7); -- ;
+CALL si_backfill(9); -- ;

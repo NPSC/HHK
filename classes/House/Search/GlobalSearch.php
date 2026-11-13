@@ -26,10 +26,11 @@ use HHK\SysConst\{InvoiceStatus, VolMemberType};
 class GlobalSearch {
 
     /** Display order; each type's results stay together. */
-    public const TYPES = ['person', 'psg', 'resv', 'visit', 'hstay', 'invoice', 'payment', 'note'];
+    public const TYPES = ['person', 'org', 'psg', 'resv', 'visit', 'hstay', 'invoice', 'payment', 'note'];
 
     public const TYPE_LABELS = [
         'person' => 'People',
+        'org' => 'Organizations',
         'psg' => 'Patient Support Groups',
         'resv' => 'Reservations',
         'visit' => 'Visits',
@@ -52,6 +53,26 @@ class GlobalSearch {
         'note' => 'GuestEdit.php',
     ];
 
+    /** Which site is searching: the house header search, or the admin one. */
+    public const SITE_HOUSE = 'house';
+    public const SITE_ADMIN = 'admin';
+
+    /**
+     * The admin search: people (every member, not only guests and patients) and the notes attached to a person, both
+     * opening on NameEdit, which the user must be allowed to see.
+     */
+    protected const ADMIN_TYPE_PAGES = [
+        'person' => 'NameEdit.php',
+        'org' => 'NameEdit.php',
+        'note' => 'NameEdit.php',
+    ];
+
+    /** The admin search's create rows, after the results (as the old member search offered). */
+    protected const ADMIN_NEW = [
+        'New Individual' => 'NameEdit.php?cmd=newind',
+        'New Organization' => 'NameEdit.php?cmd=neworg',
+    ];
+
     /** Notes of these link types open somewhere other than GuestEdit. */
     protected const NOTE_LINK_PAGES = [
         'staff' => 'register.php',
@@ -66,12 +87,14 @@ class GlobalSearch {
 
     protected string $input;
     protected int $perType;
+    protected string $site;
     protected bool $showPhotos = false;
 
     /** @var string[] compacted words */
     protected array $tokens = [];
 
-    public function __construct(string $input, int $perType = 5) {
+    public function __construct(string $input, int $perType = 5, string $site = self::SITE_HOUSE) {
+        $this->site = $site == self::SITE_ADMIN ? self::SITE_ADMIN : self::SITE_HOUSE;
         $this->input = mb_substr(trim(html_entity_decode($input, ENT_QUOTES | ENT_HTML5, 'UTF-8')), 0, self::MAX_INPUT);
         $this->perType = max(1, min($perType, 25));
         $this->tokens = self::tokenize($this->input);
@@ -114,10 +137,11 @@ class GlobalSearch {
      *
      * @return string[]
      */
-    public static function allowedTypes(): array {
+    public static function allowedTypes(string $site = self::SITE_HOUSE): array {
+        $pages = $site == self::SITE_ADMIN ? self::ADMIN_TYPE_PAGES : self::TYPE_PAGES;
         $allowed = [];
         foreach (self::TYPES as $t) {
-            if (SecurityComponent::is_Authorized(self::TYPE_PAGES[$t])) {
+            if (isset($pages[$t]) && SecurityComponent::is_Authorized($pages[$t])) {
                 $allowed[] = $t;
             }
         }
@@ -129,7 +153,11 @@ class GlobalSearch {
      *
      * @return string[]
      */
-    public static function hiddenNoteLinks(): array {
+    public static function hiddenNoteLinks(string $site = self::SITE_HOUSE): array {
+        if ($site == self::SITE_ADMIN) {
+            // the admin search only has person notes, which NameEdit (already required) shows
+            return [];
+        }
         $hidden = [];
         foreach (self::NOTE_LINK_PAGES as $linkType => $page) {
             if (!SecurityComponent::is_Authorized($page)) {
@@ -184,12 +212,17 @@ class GlobalSearch {
         }
         $where[] = "si.`Entity_Type` IN (" . implode(',', $typeIn) . ")";
 
-        // people: guests and patients that aren't inactive, as the guest search does
-        $where[] = "(si.`Entity_Type` <> 'person' OR (si.`Status` IN ('a', 'd') AND EXISTS (SELECT 1 FROM `name_volunteer2` nv
-            WHERE nv.`idName` = si.`Entity_Id` AND nv.`Vol_Category` = :volCat AND nv.`Vol_Code` IN (:volGuest, :volPatient))))";
-        $params[':volCat'] = VolMemberType::VolCategoryCode;
-        $params[':volGuest'] = VolMemberType::Guest;
-        $params[':volPatient'] = VolMemberType::Patient;
+        if ($this->site == self::SITE_ADMIN) {
+            // admin: every member the index holds (not duplicates or to-be-deleted), and only notes on a person
+            $where[] = "(si.`Entity_Type` <> 'note' OR si.`Link_Type` = 'member')";
+        } else {
+            // people: guests and patients that aren't inactive, as the guest search does
+            $where[] = "(si.`Entity_Type` <> 'person' OR (si.`Status` IN ('a', 'd') AND EXISTS (SELECT 1 FROM `name_volunteer2` nv
+                WHERE nv.`idName` = si.`Entity_Id` AND nv.`Vol_Category` = :volCat AND nv.`Vol_Code` IN (:volGuest, :volPatient))))";
+            $params[':volCat'] = VolMemberType::VolCategoryCode;
+            $params[':volGuest'] = VolMemberType::Guest;
+            $params[':volPatient'] = VolMemberType::Patient;
+        }
 
         // reservations that checked in are shown as their visit instead (the visit row also matches the reservation
         // number); checked at search time so it never waits on the index
@@ -253,6 +286,14 @@ class GlobalSearch {
         }
         unset($res);
 
+        // admin: New Individual / New Organization after whatever was found
+        if ($this->site == self::SITE_ADMIN && in_array('person', $types, true)) {
+            foreach (self::ADMIN_NEW as $label => $url) {
+                $results[] = ['type' => 'new', 'typeLabel' => 'Create', 'id' => 0, 'title' => $label, 'subtitle' => '',
+                    'url' => $url, 'typeTotal' => count(self::ADMIN_NEW)];
+            }
+        }
+
         return ['tokens' => $this->tokens, 'total' => $total, 'results' => $results];
     }
 
@@ -274,7 +315,7 @@ class GlobalSearch {
             'id' => intval($r['Entity_Id']),
             'title' => self::decode($r['Title']),
             'subtitle' => self::decode($r['Subtitle']),
-            'url' => self::url($r),
+            'url' => $this->url($r),
         ];
 
         if ($type == 'invoice') {
@@ -288,30 +329,36 @@ class GlobalSearch {
             $item['receipt'] = $item['id'];
         }
 
-        if ($type == 'person') {
+        // people and organizations (admin) come from the same index builder: the same contact line and status chip
+        if ($type == 'person' || $type == 'org') {
             $item['subtitle'] = implode(' · ', array_filter([
                 self::decode($detail['phone'] ?? ''),
                 implode(', ', array_filter([self::decode($detail['city'] ?? ''), self::decode($detail['state'] ?? '')])),
                 ($detail['birth'] ?? '') != '' ? 'DOB ' . $detail['birth'] : '',
             ]));
+            // admin lists inactive members too, so it says so
+            $item['memberStatus'] = $r['Status'] == 'd' ? 'Deceased' : ($this->site == self::SITE_ADMIN && $r['Status'] == 'in' ? 'Inactive' : '');
+        }
+
+        if ($type == 'person') {
             $item['room'] = $r['Room'] ?? '';
             $item['noReturn'] = $r['No_Return'] ?? '';
-            $item['memberStatus'] = $r['Status'] == 'd' ? 'Deceased' : '';
 
             if ($this->showPhotos) {
                 // only guests with a photo get a url (the photo id busts the browser cache when it's replaced);
                 // the rest are drawn with a placeholder, saving a request per row
                 $photoId = intval($r['Photo_Id'] ?? 0);
                 $item['photo'] = $photoId > 0
-                    ? 'ws_resc.php?' . http_build_query(['cmd' => 'getguestphoto', 'guestId' => $item['id'], 'p' => $photoId])
+                    // ../house/ so the admin search (admin/liveNameSearch.php) can show them too, as NameEdit does
+                    ? '../house/ws_resc.php?' . http_build_query(['cmd' => 'getguestphoto', 'guestId' => $item['id'], 'p' => $photoId])
                     : '';
             }
         }
 
-        if ($type == 'person' || $type == 'hstay') {
+        if ($type == 'person' || $type == 'org' || $type == 'hstay') {
             $match = $this->matchedOn($r['Title'], $detail);
             if ($match !== null) {
-                $item['matchedOn'] = $match[0];
+                $item['matchedOn'] = $type == 'org' && $match[0] == 'Person ID' ? 'Organization ID' : $match[0];
                 $item['matchedValue'] = $match[1];
             }
         }
@@ -424,7 +471,15 @@ class GlobalSearch {
     }
 
     /** @param array<string, mixed> $r */
-    protected static function url(array $r): string {
+    protected function url(array $r): string {
+
+        if ($this->site == self::SITE_ADMIN) {
+            // admin: everything opens on NameEdit; a note on its Notes tab, paged to the note (nameEd.js, notesViewer.js)
+            if ($r['Entity_Type'] == 'note') {
+                return 'NameEdit.php?' . http_build_query(['id' => intval($r['Link_Id']), 'note' => intval($r['Entity_Id']), 'noteIn' => 'member']);
+            }
+            return 'NameEdit.php?id=' . intval($r['Entity_Id']);
+        }
 
         $id = intval($r['Entity_Id']);
         $idName = intval($r['idName']);
