@@ -425,7 +425,7 @@ class SitePage extends SecurityComponent {
         // the header search sits between the brand and the menu (centered by .hhk-gs-navbar in house.css)
         $searchMarkup = $this->globalSearchMarkup();
 
-        $markup = "<header class='navbar navbar-expand-xl sticky-top " . ($uS->mode == 'dev' ? 'dev-mode' : '') . ($searchMarkup != '' ? ' hhk-gs-navbar' : '') . "'><div class='container-fluid px-1'><div class='navbar-brand'>" . $this->getSiteIcons($uS->siteList);
+        $markup = "<header class='navbar navbar-dark navbar-expand-xl sticky-top " . ($uS->mode == 'dev' ? 'dev-mode' : '') . ($searchMarkup != '' ? ' hhk-gs-navbar' : '') . "'><div class='container-fluid px-1'><div class='navbar-brand'>" . $this->getSiteIcons($uS->siteList);
         $markup .= "<div id='global-title'>$pageHeader</div></div>" . $searchMarkup . "<button class='navbar-toggler' type='button' data-bs-toggle='collapse' data-bs-target='#navbarNavDropdown' aria-controls='navbarNavDropdown' aria-expanded='false' aria-label='Toggle navigation'>
       <span class='navbar-toggler-icon'></span>
     </button><div class='collapse navbar-collapse nav-menu-right' id='navbarNavDropdown'><ul class='navbar-nav' id='nav'>";

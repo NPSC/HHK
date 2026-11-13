@@ -291,7 +291,13 @@ $(document).ready(
 
 		//hover on bootstrap nav dropdowns
 		$('.navbar-nav .dropdown').hover(function(){
-			$(this).find(".dropdown-toggle").dropdown('show');
+			var $toggle = $(this).find(".dropdown-toggle"), hadFocus = $toggle.is(':focus');
+			$toggle.dropdown('show');
+			// Bootstrap's show() focuses the toggle, so opening on hover left Chrome's focus ring on it; a hover
+			// shouldn't move focus (keyboard focus, already there, is left alone)
+			if (!hadFocus) {
+				$toggle.trigger('blur');
+			}
 		}, function(){
 			$(this).find(".dropdown-toggle").dropdown('hide');
 		});

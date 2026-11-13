@@ -5,9 +5,11 @@
  * Copyright 2011-2021 Twitter, Inc.
  * Licensed under MIT (https://github.com/twbs/bootstrap/blob/main/LICENSE)
  *
- * Includes Navbar ONLY - Will Ireland <wireland@nonprofitsoftwarecorp.org>
+ * Navbar ONLY: Bootstrap's nav, navbar, dropdown, collapse and fixed/sticky position rules, copied unmodified from
+ * node_modules/bootstrap/dist/css/bootstrap.css (5.1.3, matching js/bootstrap.min.js). HHK's own rules are all in the
+ * section at the end of this file; to update Bootstrap, replace everything above that section.
  */
- 
+
 .nav {
   display: flex;
   flex-wrap: wrap;
@@ -19,20 +21,17 @@
 .nav-link {
   display: block;
   padding: 0.5rem 1rem;
+  color: #0d6efd;
   text-decoration: none;
   transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
-  color: var(--nav-text-color);
-  font-weight: bold;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .nav-link {
     transition: none;
   }
 }
-.nav-link:hover {
-    background-color: var(--nav-active-color);
-    color: var(--nav-text-color);
+.nav-link:hover, .nav-link:focus {
+  color: #0a58ca;
 }
 .nav-link.disabled {
   color: #6c757d;
@@ -113,9 +112,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  background-color: var(--navbar-background-color);
-/*   padding-top: 0.5rem; */
-/*   padding-bottom: 0.5rem; */
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
 }
 .navbar > .container,
 .navbar > .container-fluid,
@@ -133,11 +131,9 @@
   padding-top: 0.3125rem;
   padding-bottom: 0.3125rem;
   margin-right: 1rem;
+  font-size: 1.25rem;
   text-decoration: none;
-/*   white-space: nowrap; */
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  white-space: nowrap;
 }
 .navbar-nav {
   display: flex;
@@ -146,10 +142,10 @@
   margin-bottom: 0;
   list-style: none;
 }
-/* .navbar-nav .nav-link { */
-/*   padding-right: 0; */
-/*   padding-left: 0; */
-/* } */
+.navbar-nav .nav-link {
+  padding-right: 0;
+  padding-left: 0;
+}
 .navbar-nav .dropdown-menu {
   position: static;
 }
@@ -182,11 +178,11 @@
 .navbar-toggler:hover {
   text-decoration: none;
 }
-/* .navbar-toggler:focus {
+.navbar-toggler:focus {
   text-decoration: none;
   outline: 0;
   box-shadow: 0 0 0 0.25rem;
-} */
+}
 
 .navbar-toggler-icon {
   display: inline-block;
@@ -196,12 +192,6 @@
   background-repeat: no-repeat;
   background-position: center;
   background-size: 100%;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
-  
-}
-
-.nav-menu-right{
-	justify-content: end;
 }
 
 .navbar-nav-scroll {
@@ -380,11 +370,8 @@
     position: absolute;
   }
   .navbar-expand-xl .navbar-nav .nav-link {
-    padding-right: 0.75rem;
-    padding-left: 0.75rem;
-  }
-  .navbar-expand-xl .navbar-nav .nav-item:not(:last-child) .nav-link {
-  	border-right: 1px solid var(--nav-active-color);
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
   }
   .navbar-expand-xl .navbar-nav-scroll {
     overflow: visible;
@@ -529,11 +516,6 @@
   overflow-y: visible;
 }
 
-.navbar-expand-lg .navbar-nav .nav-link {
-	padding-left: 0.5rem;
-	padding-right: 0.5rem;
-}
-
 .navbar-light .navbar-brand {
   color: rgba(0, 0, 0, 0.9);
 }
@@ -604,31 +586,6 @@
   color: #fff;
 }
 
-.collapse:not(.show) {
-  display: none;
-}
-
-.collapsing {
-  height: 0;
-  overflow: hidden;
-  transition: height 0.35s ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .collapsing {
-    transition: none;
-  }
-}
-.collapsing.collapse-horizontal {
-  width: 0;
-  height: auto;
-  transition: width 0.35s ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .collapsing.collapse-horizontal {
-    transition: none;
-  }
-}
-
 .dropup,
 .dropend,
 .dropdown,
@@ -661,10 +618,10 @@
   padding: 0.5rem 0;
   margin: 0;
   font-size: 1rem;
-  color: var(--nav-text-color);
+  color: #212529;
   text-align: left;
   list-style: none;
-  background-color: var(--nav-bg-color);
+  background-color: #fff;
   background-clip: padding-box;
   border: 1px solid rgba(0, 0, 0, 0.15);
   border-radius: 0.25rem;
@@ -672,7 +629,7 @@
 .dropdown-menu[data-bs-popper] {
   top: 100%;
   left: 0;
-  /* margin-top: 0.125rem; */
+  margin-top: 0.125rem;
 }
 
 .dropdown-menu-start {
@@ -862,25 +819,24 @@
 .dropdown-item {
   display: block;
   width: 100%;
-  padding: 0.5rem 1rem;
+  padding: 0.25rem 1rem;
   clear: both;
   font-weight: 400;
-  color: var(--nav-text-color);
+  color: #212529;
   text-align: inherit;
   text-decoration: none;
   white-space: nowrap;
   background-color: transparent;
   border: 0;
-  font-weight: bold;
 }
 .dropdown-item:hover, .dropdown-item:focus {
-  color: var(--nav-text-color);
-  background-color: var(--nav-active-color);
+  color: #1e2125;
+  background-color: #e9ecef;
 }
 .dropdown-item.active, .dropdown-item:active {
-  color: var(--nav-text-color);
+  color: #fff;
   text-decoration: none;
-  background-color: var(--nav-active-color);
+  background-color: #0d6efd;
 }
 .dropdown-item.disabled, .dropdown-item:disabled {
   color: #adb5bd;
@@ -936,43 +892,30 @@
   color: #adb5bd;
 }
 
-.navbar {
-	background-color: var(--nav-bg-color);
-	flex-wrap: wrap;
+.collapse:not(.show) {
+  display: none;
 }
 
-.nav-link:focus-visible {
-	outline: none;
+.collapsing {
+  height: 0;
+  overflow: hidden;
+  transition: height 0.35s ease;
 }
-
-.navbar-toggler {
-	cursor:pointer;
+@media (prefers-reduced-motion: reduce) {
+  .collapsing {
+    transition: none;
+  }
 }
-
-#divNavIcons .hhk-ui-icons {
-    margin: 0;
-    padding: 0;
-    padding-right:0.5em;
+.collapsing.collapse-horizontal {
+  width: 0;
+  height: auto;
+  transition: width 0.35s ease;
 }
-#divNavIcons .hhk-ui-icons li {
-    margin: 2px;
-    position: relative;
-    cursor: pointer;
-    list-style: none;
-    display:inline-block;
+@media (prefers-reduced-motion: reduce) {
+  .collapsing.collapse-horizontal {
+    transition: none;
+  }
 }
-#divNavIcons .hhk-ui-icons span.ui-icon {
-    margin: 0 4px;
-}
-
-#divNavIcons {
-	display: inline-block;
-}
-
-.navbar .navbar-nav .nav-item.active {
-  background-color: var(--nav-active-color);
-}
-
 
 .fixed-top {
   position: fixed;
@@ -995,4 +938,143 @@
   position: sticky;
   top: 0;
   z-index: 1020;
+}
+
+@media (min-width: 576px) {
+  .sticky-sm-top {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+  }
+}
+@media (min-width: 768px) {
+  .sticky-md-top {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+  }
+}
+@media (min-width: 992px) {
+  .sticky-lg-top {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+  }
+}
+@media (min-width: 1200px) {
+  .sticky-xl-top {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+  }
+}
+@media (min-width: 1400px) {
+  .sticky-xxl-top {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+  }
+}
+
+
+/* ==========================================================================
+ * HHK
+ *
+ * The header (SitePage::generateMenu) is a stock .navbar-dark; this only adds the site's own colour and pieces.
+ * Bootstrap 5.1.3's navbar has no CSS variables to hook (5.3 adds --bs-navbar-*), so the colour is set here from
+ * HHK's --nav-bg-color, which house.css / admin default.css set per site (with dev and test site overrides).
+ * ========================================================================== */
+
+/* a tighter bar than stock's 0.5rem top and bottom padding */
+.navbar {
+  padding-top: 0;
+  padding-bottom: 0;
+  background-color: var(--nav-bg-color);
+}
+
+/* dropdowns in the bar's colour, items like the links; hover takes the site's darker shade (--nav-active-color) */
+.navbar .dropdown-menu {
+  background-color: var(--nav-bg-color);
+}
+.navbar .dropdown-item {
+  padding: 0.4rem 1.25rem;   /* a little roomier than stock's 0.25rem 1rem */
+  color: rgba(255, 255, 255, 0.9);
+}
+.navbar .dropdown-item:hover,
+.navbar .dropdown-item:focus,
+.navbar .dropdown-item.active,
+.navbar .dropdown-item:active {
+  color: #fff;
+  background-color: var(--nav-active-color);
+}
+
+/* the brand holds the site icons and the page title side by side; the title (#global-title) sizes itself */
+.navbar-brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: inherit;
+}
+
+/* links: stock .navbar-dark dims them to 55% white, which is meant for a near-black bar; on the lighter site colours
+   they'd be hard to read, so they're nearly white, full white on hover and for the page you're on */
+.navbar-dark .navbar-nav .nav-link {
+  color: rgba(255, 255, 255, 0.9);
+}
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link:focus {
+  color: #fff;
+}
+
+/* hover takes the site's darker shade, as dropdown items do; a section stays highlighted while its menu is open */
+.navbar .navbar-nav .nav-link:hover,
+.navbar .navbar-nav .nav-link:focus-visible,
+.navbar .navbar-nav .nav-link.show {
+  background-color: var(--nav-active-color);
+}
+
+/* menu links at the right of the bar */
+.nav-menu-right {
+  justify-content: flex-end;
+}
+
+/* dropdowns open on hover (pag.js), so no gap between the link and its menu for the pointer to fall through */
+.navbar .dropdown-menu[data-bs-popper] {
+  margin-top: 0;
+}
+
+/* the page you're on: underlined, in its section's link and in the dropdown */
+.navbar-dark .navbar-nav .nav-item.hhk-active > .nav-link {
+  color: #fff;
+}
+.navbar .navbar-nav .nav-item.hhk-active > .nav-link,
+.navbar .dropdown-menu .hhk-active > .dropdown-item {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+/* site icons beside the title */
+#divNavIcons {
+  display: inline-block;
+}
+#divNavIcons .hhk-ui-icons {
+  margin: 0;
+  padding: 0;
+  padding-right: 0.5em;
+}
+#divNavIcons .hhk-ui-icons li {
+  margin: 2px;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  display: inline-block;
+}
+#divNavIcons .hhk-ui-icons span.ui-icon {
+  margin: 0 4px;
 }

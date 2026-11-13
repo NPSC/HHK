@@ -457,9 +457,6 @@ div#global-title {
     font-size: 1.5em;
 }
 
-.navbar li.hhk-active {
-    background-color: var(--nav-active-color);
-}
 
 
 /* uppload styles */
