@@ -42,7 +42,6 @@ define('JQ_DT_CSS', '<link href="css/datatables.min.css' . JSV . '" rel="stylesh
 define('MULTISELECT_CSS', '<link href="css/jquery.multiselect.css' . JSV . '" rel="stylesheet" type="text/css" />');
 define('FAVICON', '<link rel="icon" type="image/svg+xml" href="../favicon.svg' . JSV . '" />');
 define('DR_PICKER_CSS', '<link rel="stylesheet" href="css/daterangepicker.min.css' . JSV . '">');
-define('FULLC_CSS', '<link href="css/fullcalendar.min.css' . JSV . '" rel="stylesheet" type="text/css" />');
 define('SELECT2_CSS', '<link href="css/select2.min.css' . JSV . '" rel="stylesheet" type="text/css" />');
 define('NOTY_CSS', "<link href='../css/toastr.css" . JSV . "' rel='stylesheet' type='text/css' />");
 define('INCIDENT_CSS', '<link href="css/incidentReports.css' . JSV . '" rel="stylesheet" type="text/css" />');
@@ -68,7 +67,6 @@ define('PAG_JS', '../js/pag.js' . JSV);
 define('MOMENT_JS', '../js/moment.min.js' . JSV);
 define('MULTISELECT_JS', '../js/jquery.multiselect.min.js' . JSV);
 define('DR_PICKER_JS', '../js/daterangepicker.hhk.min.js' . JSV);
-define('FULLC_JS', 'js/fullcalendarold.min.js' . JSV);
 define('NOTES_VIEWER_JS', '../js/notesViewer.js' . JSV);
 define('API_LOG_VIEWER_JS', '../js/apiLogViewer.js' . JSV);
 define('SELECT2_JS', '../js/select2.min.js' . JSV);

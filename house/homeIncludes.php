@@ -57,7 +57,6 @@ define('VISIT_INTERVAL_JS', "js/visitInterval.js" . JSV);
 define('VISIT_INTERVAL_OLD_JS', "js/visitIntervalOld.js" . JSV);
 define('HOUSEKEEPING_JS', 'js/housekeeping.js' . JSV);
 
-//define('FULLCALENDAR_CSS', '<link href="css/fullcalendar5.11.0.min.css' . JSV . '"  rel="stylesheet" type="text/css" />');
 define('GRID_CSS', "<link href='../css/bootstrap-grid.min.css" . JSV . "' rel='stylesheet' type='text/css' />");
 define('BOOTSTRAP_CSS', "<link href='../css/bootstrap.min.css" . JSV . "' rel='stylesheet' type='text/css' /><link href='../css/bootstrap-print-fix.css" . JSV . "' rel='stylesheet' type='text/css' />");
 define('NAVBAR_CSS', "<link href='../css/bootstrapNavbar.css" . JSV . "' rel='stylesheet' type='text/css' />");
