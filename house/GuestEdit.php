@@ -748,7 +748,7 @@ $uS->guestId = $id;
         <?php echo JQ_UI_CSS; ?>
         <?php echo MULTISELECT_CSS; ?>
         <?php echo HOUSE_CSS; ?>
-        <?php echo JQ_DT_CSS; ?>
+        <?php echo DT3_CSS; ?>
         <?php echo NOTY_CSS; ?>
         <?php echo INCIDENT_CSS; ?>
         <?php echo UPPLOAD_CSS; ?>
@@ -763,7 +763,8 @@ $uS->guestId = $id;
         <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo MOMENT_JS ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_DT_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo DT3_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
         <script type="text/javascript" src="<?php echo PRINT_AREA_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo STATE_COUNTRY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo CREATE_AUTO_COMPLETE_JS; ?>"></script>
@@ -884,13 +885,13 @@ $uS->guestId = $id;
                         <table><tr>
                             <th>Reports</th><th>Dates</th>
                         </tr><tr>
-                            <td><input id='cbVisits' type='checkbox' checked="checked"/> Visits</td>
-                            <td>Starting: <input type="text" id="txtactstart" class="ckdate" value="" /></td>
+                            <td><label for="cbVisits"><input id="cbVisits" type="checkbox" checked="checked"/> Visits</label></td>
+                            <td><label for="txtactstart">Starting:</label> <input type="text" id="txtactstart" class="ckdate" value="" /></td>
                         </tr><tr>
-                            <td><input id='cbReserv' type='checkbox'/> Reservations</td>
-                            <td>Ending: <input type="text" id="txtactend" class="ckdate" value="" /></td>
+                            <td><label for="cbReserv"><input id="cbReserv" type="checkbox"/> Reservations</label></td>
+                            <td><label for="txtactend">Ending:</label> <input type="text" id="txtactend" class="ckdate" value="" /></td>
                         </tr><tr>
-                            <td colspan="2"><input id='cbHospStay' type='checkbox'/> <?php echo $labels->getString('hospital', 'hospital', 'Hospital'); ?> Stays</td>
+                            <td colspan="2"><label for="cbHospStay"><input id="cbHospStay" type="checkbox"/> <?php echo $labels->getString('hospital', 'hospital', 'Hospital'); ?> Stays</label></td>
 
                         </tr><tr>
 

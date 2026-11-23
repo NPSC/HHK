@@ -6,7 +6,7 @@ use HHK\Common;
 use HHK\CreateMarkupFromDB;
 use HHK\CrmExport\AbstractExportManager;
 use HHK\Crypto;
-use HHK\House\ResourceBldr;
+use HHK\House\ResourceBuilder;
 use HHK\HTMLControls\{HTMLTable, HTMLSelector, HTMLInput};
 use HHK\sec\Session;
 use HHK\HTMLControls\HTMLContainer;
@@ -301,6 +301,8 @@ class NeonManager extends AbstractExportManager {
             throw new RuntimeException('HHK Member Id not specified: ' . $idName);
         }
 
+        // Callers like ws_tran.php 'update' come here directly, without exportMembers() loading these.
+        $this->customFields ??= $this->getMyCustomFields($dbh);
 
         // Get member data record
         $r = $this->loadSourceDB($dbh, $idName, 'vguest_data_neon', $extraSourceCols);
@@ -1916,7 +1918,7 @@ WHERE `n`.`External_Id` != :excludeTerm AND `n`.`Member_Status` = :memberStatus 
         }
 
         // Write Custom Field Ids to the config file.
-        ResourceBldr::saveGenLk($dbh, 'Cm_Custom_Fields', $custom_fields, [], []);
+        ResourceBuilder::saveGenLk($dbh, 'Cm_Custom_Fields', $custom_fields, [], []);
 
 
         // Properties

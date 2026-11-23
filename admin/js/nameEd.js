@@ -1,14 +1,5 @@
-// Init j-query.
-$(document).ready(function () {
+document.addEventListener("DOMContentLoaded", function () {
     "use strict";
-
-    var memData = $.parseJSON('<?php echo $memDataJSON; ?>');
-    var userData = $.parseJSON('<?php echo $usrDataJSON; ?>');
-    var listJSON = 'ws_gen.php?cmd=chglog&uid=' + memData.id;
-    var donName;
-    var savePressed = false;
-    var forceNamePrefix = '<?php echo isset($uS->ForceNamePrefix) ? $uS->ForceNamePrefix : "false"; ?>';
-	var showGuestPhoto = '<?php echo $uS->ShowGuestPhoto; ?>';
 
     $.widget( "ui.autocomplete", $.ui.autocomplete, {
         _resizeMenu: function() {
@@ -24,7 +15,7 @@ $(document).ready(function () {
     $('#phEmlTabs').tabs();
     $('#demographicTabs').tabs();
     $('#addrsTabs').tabs();
-    var tabs, tbs;
+    var tabs;
     var listEvtTable;
     tabs = $("#divFuncTabs").tabs({
         collapsible: true,
@@ -36,31 +27,15 @@ $(document).ready(function () {
                     "serverSide": true,
                     "processing": true,
                     "deferRender": true,
-                    "language": {"sSearch": "Search Log Text:"},
-                    "sorting": [[0,'desc']],
-                    "displayLength": 25,
+                    "language": {"search": "Search Log Text:"},
+                    "order": [[0,'desc']],
+                    "pageLength": 25,
                     "lengthMenu": [[25, 50, 100, -1], [25, 50, 100, "All"]],
-                    "Dom": '<"top"ilf>rt<"bottom"ip>',
                     ajax: {
                         url: listJSON
                     }
                     });
                 }
-                // Donation dialog setup
-                if (ui.newTab.prop('id') === 'donblank' && userData.donFlag) {
-                    donName = memData.memName;
-                    if (memData.memDesig == 'i' && memData.coId > 0) {
-                        donName = donName + '  (' + memData.coName + ')';
-                    }
-                    // create the markup for the new donations list.
-                    getDonationMarkup(memData.id);
-                    // Write the selected campaign amount range info into the donor tab.
-                    $('#dselCamp').change();
-                    $('#vdon').dialog("option", "title", 'Record Donations for ' + donName);
-                    $('#vdon').dialog('open');
-                    event.preventDefault();
-                }
-
                 if (ui.newTab.prop('id') === 'wbuser') {
                     $('#vwebUser').dialog("option", "title", 'Web Access Info for ' + memData.memName);
                     $('#vwebUser').dialog('open');
@@ -79,16 +54,24 @@ $(document).ready(function () {
                     });
                 }
             }
+        },
+        activate: function (event, ui) {
+            // Load the donations table once its panel is visible, so DataTables sizes it correctly.
+            if (ui.newTab.prop('id') === 'donations' && userData.donFlag && memData.id > 0) {
+                getDonationMarkup(memData.id, openNewDonationDialog);
+            }
         }
     });
-    tbs = tabs.find( ".ui-tabs-nav" ).children('li').length;
     // enable tabs for a "new" member
     if (memData.id == '0') {
-        if (userData.donFlag) {
-            tabs.tabs("option", "disabled", [ tbs - 4, tbs - 3, tbs - 2, tbs - 1]);
-        } else {
-            tabs.tabs("option", "disabled", [ tbs - 3, tbs - 2, tbs - 1]);
-        }
+        // Disable by id; which tabs exist depends on donation rights and member designation.
+        var disabledTabs = [];
+        tabs.find(".ui-tabs-nav").children('li').each(function (index) {
+            if (['donations', 'notes', 'wbuser', 'changelog'].indexOf(this.id) >= 0) {
+                disabledTabs.push(index);
+            }
+        });
+        tabs.tabs("option", "disabled", disabledTabs);
         $('#phEmlTabs').tabs("option", "active", 1);
         $('#phEmlTabs').tabs("option", "disabled", [0]);
     } else {
@@ -140,26 +123,25 @@ $(document).ready(function () {
             }
         });
     });
-    $('#divListDonation').on('click', 'input.hhk-undonate', function () {
-        var parts = $(this).attr('id').split('_');
-        if (parts.length > 1) {
-            var did = parseInt(parts[1]);
-            if (!isNaN(did)) {
-                if (confirm('Delete this Donation?')) {
-                    $.post("donate.php",
-                        {
-                            did: did,
-                            sq: $("#squirm").val(),
-                            cmd: 'delete'
-                        },
-                        function (data) {
-                            donateDeleteMarkup(data, memData.id);
-                        }
-                    );
-                } else {
-                    $(this).prop('checked', false);
+    // Job Title only shows while a company is linked.
+    $(document).on('hhk-relation-changed', function (e, rc) {
+        if (rc === 'co') {
+            $('#divJobTitle').toggle($('#acmco a').length > 0);
+        }
+    });
+    $('#divListDonation').on('click', 'li.donation-delete', function () {
+        var did = parseInt($(this).data('did'), 10);
+        if (!isNaN(did) && confirm('Delete this Donation?')) {
+            $.post("donate.php",
+                {
+                    did: did,
+                    sq: $("#squirm").val(),
+                    cmd: 'delete'
+                },
+                function (data) {
+                    donateDeleteMarkup(data, memData.id);
                 }
-            }
+            );
         }
     });
     $('#btnSubmit, #btnReset, #btnCopy').button();
@@ -169,18 +151,102 @@ $(document).ready(function () {
     $('#dselCamp').change(function () {
         getCampaign($(this).val());
     });
-    
-    // Donation panel dialog box.
+
+    // Numbers only in the amount; formatted to 2 decimals on blur.
+    setupNumericInputs($('#vdon .hhk-money'));
+
+    // Remember the donation form's starting values so it can be reset between new and edited donations.
+    $('.hhk-ajx-dondata').each(function () {
+        $(this).data('dflt', $(this).val());
+    });
+
+    function resetDonationForm() {
+        $('#vdon option.hhk-don-temp').remove();
+        $('.hhk-ajx-dondata').each(function () {
+            $(this).val($(this).data('dflt'));
+        });
+        $('#vdon').removeData('did');
+        $('#vdon .hhk-ajx-dondata').removeClass('ui-state-error');
+        showDonationFormErrors([]);
+    }
+
+    // Clear a field's error highlight once it's changed.
+    $('#vdon').on('change input', '.hhk-ajx-dondata.ui-state-error', function () {
+        $(this).removeClass('ui-state-error');
+    });
+
+    function donationDialogName() {
+        var donName = memData.memName;
+        if (memData.memDesig == 'i' && memData.coId > 0) {
+            donName = donName + '  (' + memData.coName + ')';
+        }
+        return donName;
+    }
+
+    // Donations tab buttons
+    function openNewDonationDialog() {
+        resetDonationForm();
+        // Write the selected campaign amount range info into the dialog.
+        $('#dselCamp').change();
+        $('#vdon').dialog("option", "title", 'Record Donation for ' + donationDialogName());
+        $('#vdon').dialog('open');
+    }
+
+    // Load a donation into the dialog for editing.
+    $('#divListDonation').on('click', 'li.donation-edit', function () {
+        var did = parseInt($(this).data('did'), 10);
+        if (isNaN(did)) {
+            return;
+        }
+        $.post("donate.php", {cmd: 'get', id: memData.id, did: did, sq: $('#squirm').val()}, function (data) {
+            data = $.parseJSON(data);
+            if (data.gotopage) {
+                window.open(data.gotopage, '_self');
+            }
+            if (data.error) {
+                flagAlertMessage(data.error, true);
+                return;
+            }
+
+            resetDonationForm();
+
+            $.each(data.donation, function (fieldId, val) {
+                var $fld = $('#' + fieldId);
+                if ($fld.length === 0) {
+                    return;
+                }
+                // Keep values that are no longer offered (retired campaign, former spouse...) selectable.
+                if ($fld.is('select') && val !== '' && $fld.find('option').filter(function () { return this.value === String(val); }).length === 0) {
+                    $fld.append($('<option class="hhk-don-temp"/>').val(val).text(val));
+                }
+                $fld.val(val);
+            });
+
+            $('#vdon').data('did', did);
+            $('#dselCamp').change();
+            $('#vdon').dialog("option", "title", 'Edit Donation for ' + donationDialogName());
+            $('#vdon').dialog('open');
+        });
+    });
+
+    // New donation dialog box.
     $("#vdon").dialog({
         autoOpen: false,
-        height: 480,
-        width: 900,
+        height: 'auto',
+        width: 460,
         resizable: true,
         modal: true,
-        buttons: {
-            "Record": function () {
-                var amt = parseFloat($('#damount').val());
-                if (isNaN(amt) || amt <= 0) {
+        create: function () {
+            // jQuery UI's button icon option only takes ui-icon sprites, so add the bootstrap icons here.
+            var $pane = $(this).closest('.ui-dialog').find('.ui-dialog-buttonpane');
+            $pane.find('.hhk-don-save').prepend('<i class="bi bi-check-lg mr-1"></i>');
+            $pane.find('.hhk-don-cancel').prepend('<i class="bi bi-x-lg mr-1"></i>');
+        },
+        buttons: [{
+            text: "Save",
+            "class": "hhk-don-save",
+            click: function () {
+                if (!validateDonationForm({maxDonate: parseFloat(userData.maxDonate) || 0})) {
                     return;
                 }
                 // collect the donation data
@@ -188,10 +254,12 @@ $(document).ready(function () {
                 $('.hhk-ajx-dondata').each(function() {
                     parms[$(this).attr("id")] = $(this).val();
                 });
+                var did = $('#vdon').data('did');
                 $.post(
                     "donate.php",
                     {
-                        cmd: "insert",
+                        cmd: (did ? "update" : "insert"),
+                        did: (did || 0),
                         id: memData.id,
                         sq: $('#squirm').val(),
                         qd: parms
@@ -199,17 +267,16 @@ $(document).ready(function () {
                     function (data) {
                         donateResponse(data, memData.id);
                     });
-            },
-            "Print": function () {
-                $("#divListDonation").printArea();
-            },
-            "Exit": function () {
+            }
+        }, {
+            text: "Cancel",
+            "class": "hhk-don-cancel",
+            click: function () {
                 $(this).dialog("close");
             }
-        },
+        }],
         close: function () {
-            $('#damount').val('');
-            $('#donateResponseContainer').attr("style", "display:none;");
+            resetDonationForm();
         }
     });
     
@@ -358,12 +425,29 @@ $(document).ready(function () {
         }
     });
 
-    $('.ckdate').datepicker({
+    // The donations filter's date inputs are set up by the report filter script below (yy-mm-dd).
+    $('.ckdate').not('#donFilter .ckdate').datepicker({
         yearRange: '-03:+05',
         changeMonth: true,
         changeYear: true,
         autoSize: true,
         dateFormat: 'M d, yy'
+    });
+    
+    $('#btnDonFilterApply').click(function () {
+        setDonationFilter($('#donFilter'));
+    });
+    $('#btnDonFilterClear').click(function () {
+        // Back to the page-load selections, and show every donation.
+        $('#donFilter').find('select').each(function () {
+            $(this).find('option').each(function () {
+                this.selected = this.defaultSelected;
+            });
+        }).filter('[name=selCalendar]').change();
+        $('#donFilter').find('input').each(function () {
+            this.value = this.defaultValue;
+        });
+        setDonationFilter(null);
     });
     $('.ckbdate').datepicker({
         yearRange: '-99:+01',
@@ -496,40 +580,6 @@ $(document).ready(function () {
 
     $('#divFuncTabs').css('display', 'block');
     $('.hhk-showonload').show();
-    //show details/hide details
-    $(".toggle-docs-detail").toggle(function(){
-
-        var theUl = $(this).text("Show details").parent().next("ul");
-        theUl.find("li > div:first-child").removeClass("header-open")
-        .nextAll().hide();
-
-        //e.preventDefault();
-
-        // adjust the size of the vol tab control
-        var sumpx = 0;
-
-        theUl.children().each( function () {
-            sumpx = sumpx + $(this).height();
-        });
-
-        theUl.parent().height(sumpx + 40);
-
-    },function(e){
-        var theUl = $(this).text("Hide details").parent().next("ul");
-        var details = theUl.find("li > div:first-child").addClass("header-open");
-        details.next().show();
-        //e.preventDefault();
-
-        // adjust the size of the vol tab control
-        var sumpx = 0;
-
-        theUl.children().each( function () {
-            sumpx = sumpx + $(this).height();
-        });
-
-        theUl.parent().height(sumpx + 40);
-
-    });
     
     //Make list items collapsible
     $('div.option-header h3').on('click', function(e) {
@@ -537,16 +587,6 @@ $(document).ready(function () {
         var details = $(this).parent().toggleClass('header-open');
         details.next().toggle();
         e.preventDefault();
-
-        // adjust the size of the vol tab control
-        // Open:  140, closed: 35
-        var sumpx = 0;
-        var theUl = details.closest('ul');
-        theUl.children().each( function () {
-            sumpx = sumpx + $(this).height();
-        });
-
-        theUl.parent().height(sumpx + 40);
     });
 
     // Hover states on the static widgets

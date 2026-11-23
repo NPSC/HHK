@@ -2,219 +2,106 @@
 
 use HHK\Common;
 use HHK\Donation\Campaign;
-use HHK\AlertControl\AlertMessage;
 use HHK\HTMLControls\HTMLSelector;
-use HHK\SysConst\CampaignType;
-use HHK\Tables\EditRS;
-use HHK\Tables\Donate\CampaignRS;
+use HHK\sec\Session;
 use HHK\sec\WebInit;
-use HHK\HTMLControls\selCtrl;
 
 /**
  * campaignEdit.php
  *
+ * Create and edit donation campaigns.  The page renders a stacked form; loading
+ * and saving are done over AJAX against this same script (cmd=load / cmd=save).
+ *
  * @author    Eric K. Crane <ecrane@nonprofitsoftwarecorp.org>
- * @copyright 2010-2018 <nonprofitsoftwarecorp.org>
+ * @copyright 2010-2026 <nonprofitsoftwarecorp.org>
  * @license   MIT
  * @link      https://github.com/NPSC/HHK
  */
 
- require ("AdminIncludes.php");
+require ("AdminIncludes.php");
 
-function saveCampaign(PDO $dbh, $campCode, $type, $post) {
-
-    $campRS = new CampaignRS();
-
-    if ($campCode != "vNew" && $campCode != "") {
-
-        $campRS->Campaign_Code->setStoredVal($campCode);
-        $cRows = EditRS::select($dbh, $campRS, array($campRS->Campaign_Code));
-        if (count($cRows) > 0) {
-            EditRS::loadRow($cRows[0], $campRS);
-        } else {
-            return "The Campaign Code was not found.";
-        }
-    }
-
-    // Campaign Type
-    if ($type == "") {
-        $type = CampaignType::Normal;       // normal.
-    }
-    $campRS->Campaign_Type->setNewVal($type);
-
-    // Title
-    if (isset($post['txtTitle']) && $post['txtTitle'] != '') {
-        $campRS->Title->setNewVal(filter_var($post['txtTitle'], FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-    } else {
-        return "The title must be specified.";
-    }
-
-    // Start and end dates
-    if (isset($post['sdate']) && isset($post['edate'])) {
-
-        $stDateStr = filter_var($post["sdate"], FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-        $enDateStr = filter_var($post["edate"], FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-
-        if ($stDateStr == '' || $enDateStr == '') {
-            return "Start and End dates must be specified.";
-        }
-
-        try {
-            $stDate = new \DateTime($stDateStr);
-            $endDate = new \DateTime($enDateStr);
-        } catch (Exception $ex) {
-            return "Undecipherable Start and/or End Dates.";
-        }
-
-        if ($stDate > $endDate) {
-            return "The End date must be after the Start date.";
-        }
-
-        $campRS->Start_Date->setNewVal($stDate->format('Y-m-d'));
-        $campRS->End_Date->setNewVal($endDate->format('Y-m-d'));
-    } else {
-        return "Start and End dates must be specified.";
-    }
-
-    // Min & max
-    $min = filter_var($post["txtMin"], FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-    $max = filter_var($post["txtMax"], FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION);
-
-    // Some logic to manage max and min amounts
-    if ($max < 0 || $min < 0) {
-        return "Use only positive values for Min and Max donations";
-    }
-    if ($max > 0 && $min > $max) {
-        return "Check your minimum and maximum donation amounts (Min must be less than Max).";
-    }
-
-    $campRS->Min_Donation->setNewVal($min);
-    $campRS->Max_Donation->setNewVal($max);
-
-
-    // Target and percent
-    if (isset($post['txtTarget'])) {
-        $campRS->Target->setNewVal(filter_var($post['txtTarget'], FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION));
-    }
-    if (isset($post['txtPercent'])) {
-        $campRS->Percent_Cut->setNewVal(filter_var($post['txtPercent'], FILTER_SANITIZE_NUMBER_FLOAT, FILTER_FLAG_ALLOW_FRACTION));
-    }
-
-    if (isset($post['selStatus'])) {
-        $campRS->Status->setNewVal(filter_var($post['selStatus'], FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-    }
-    if (isset($post['txtCat'])) {
-        $campRS->Category->setNewVal(filter_var($post['txtCat'], FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-    }
-    if (isset($post['txtMergeCode'])) {
-        $campRS->Campaign_Merge_Code->setNewVal(filter_var($post['txtMergeCode'], FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-    }
-    if (isset($post['txtDesc'])) {
-        $campRS->Description->setNewVal(filter_var($post['txtDesc'], FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-    }
-
-    // if a new code
-    if ($campCode == "vNew" || $campCode == '') {
-
-        $rptId = 0;
-        $dbh->prepare("CALL IncrementCounter('codes', @num);")->execute();
-        $numStmt = $dbh->prepare("SELECT @num");
-        $numStmt->execute();
-        foreach ($numStmt as $row) {
-            $rptId = $row[0];
-        }
-        if ($rptId == 0) {
-            return "Event Repeater counter not set up.";
-        }
-        $campCode  = 'cp'.$rptId;
-
-        $campRS->Campaign_Code->setNewVal($campCode);
-        EditRS::insert($dbh, $campRS);
-        return "Record Inserted";
-
-    } else {
-
-        EditRS::update($dbh, $campRS, array($campRS->Campaign_Code));
-        return "Record Updated";
-    }
-
-    return "";
-
+/** gen_lookups rows -> [code, description] pairs, so doOptionsMkup does not group on Substitute. */
+function lookupOptions(array $lookups, string $selected): string {
+    $pairs = array_map(fn($r) => [$r['Code'], $r['Description']], $lookups);
+    return HTMLSelector::doOptionsMkup($pairs, $selected, false);
 }
+
 
 $wInit = new WebInit();
 $dbh = $wInit->dbh;
+$uS = Session::getInstance();
 
+$campTypes = Common::readGenLookupsPDO($dbh, 'Campaign_Type', 'Description');
+$campStatuses = Common::readGenLookupsPDO($dbh, 'Campaign_Status');
+
+
+// AJAX commands
+$cmd = filter_input(INPUT_POST, 'cmd', FILTER_SANITIZE_FULL_SPECIAL_CHARS)
+    ?: filter_input(INPUT_GET, 'cmd', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+
+if ($cmd) {
+
+    $out = [];
+
+    try {
+        switch ($cmd) {
+
+            case 'load':
+                $code = (string) filter_input(INPUT_GET, 'cp', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+                $out['campaign'] = (new Campaign($dbh, $code))->toArray();
+                break;
+
+            case 'save':
+                if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                    $out['error'] = 'Saving requires a POST request.';
+                    break;
+                }
+
+                [$vals, $errors] = Campaign::validate($_POST, $campTypes, $campStatuses);
+
+                if (count($errors) > 0) {
+                    $out['errors'] = $errors;
+                    $out['error'] = 'Please correct the highlighted fields.';
+                    break;
+                }
+
+                $postedCode = (string) filter_input(INPUT_POST, 'campCode', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+                $isNew = ($postedCode === '' || $postedCode === Campaign::NEW_CODE);
+
+                $code = Campaign::saveCampaign($dbh, $postedCode, $vals, $uS->username);
+
+                $out['success'] = $isNew ? 'Campaign created.' : 'Campaign saved.';
+                $out['campaign'] = (new Campaign($dbh, $code))->toArray();
+                $out['options'] = Campaign::CampaignSelOptionMarkup($dbh, $code, TRUE, TRUE);
+                break;
+
+            default:
+                $out['error'] = 'Unknown command.';
+        }
+    } catch (\Exception $ex) {
+        $out['error'] = $ex->getMessage();
+    }
+
+    header('Content-Type: application/json');
+    echo json_encode($out);
+    exit();
+}
+
+
+// Page render
 $pageTitle = $wInit->pageTitle;
 $testVersion = $wInit->testVersion;
-
-
 $menuMarkup = $wInit->generatePageMenu();
 
+$campCode = (string) filter_input(INPUT_GET, 'cp', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+$initial = (new Campaign($dbh, $campCode))->toArray();
 
-$campCode = "";
-
-
-//Check GET
-if (isset($_GET["cp"])) {
-    $campCode = filter_var($_GET["cp"], FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-
-}
-
-
-$selType = new selCtrl($dbh, "Campaign_Type", false, "selType", false, "", "Code");
-$resultMessage = "";
-
-
-
-// form1 save button:
-if (filter_has_var(INPUT_POST, "bttncamp")) {
-    // validate and if okay, save data
-    // if not okay, redisplay form with errors marked.
-    $campAlert = new AlertMessage("campAlert");
-
-    $selType->setReturnValues($_POST[$selType->get_htmlNameBase()]);
-    $type = filter_var($_POST[$selType->get_htmlNameBase()], FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-
-    $campCode = filter_var($_POST['selCamp'], FILTER_SANITIZE_FULL_SPECIAL_CHARS);
-
-    $mes = saveCampaign($dbh, $campCode, $type, $_POST);
-
-    $campAlert->set_Context(AlertMessage::Success);
-    $campAlert->set_Text($mes);
-
-    $resultMessage = $campAlert->createMarkup();
-}
-
-
-
-
-//
-// Load the selector control with all the campaigns.
-$CampOpt = Campaign::CampaignSelOptionMarkup($dbh, $campCode, TRUE, TRUE);
-
-$campaign = new Campaign($dbh, $campCode);
-
-$campaignStatuses = Common::readGenLookupsPDO($dbh, "Campaign_Status");
-$statusOpt = HTMLSelector::doOptionsMkup($campaignStatuses, $campaign->get_status(), false);
-
-$stDate = "";
-$enDate = "";
-$lastDate = "";
-
-if ($campaign->get_startdate() != null){
-    $stDate = date("m/d/Y", strtotime($campaign->get_startdate()));
-}
-if ($campaign->get_enddate() != null){
-    $enDate = date("m/d/Y", strtotime($campaign->get_enddate()));
-}
-if ($campaign->get_lastupdated() != null){
-    $lastDate = date("m/d/Y", strtotime($campaign->get_lastupdated()));
-}
-$selType->set_value(TRUE, $campaign->get_type());
+$campOpt = Campaign::CampaignSelOptionMarkup($dbh, ($initial['campCode'] === Campaign::NEW_CODE ? '' : $initial['campCode']), TRUE, TRUE);
+$typeOpt = lookupOptions($campTypes, $initial['type']);
+$statusOpt = lookupOptions($campStatuses, $initial['status']);
 
 ?>
-<!DOCTYPE html >
+<!DOCTYPE html>
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -232,145 +119,131 @@ $selType->set_value(TRUE, $campaign->get_type());
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
-
         <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
-
-        <script type="text/javascript">
-    function hidePercent(ctrl) {
-        if (ctrl.val() != 'pct') {
-            // Hide the percent text box
-            $('.hhk-hide-percent').css("display", "none");
-        } else {
-            $('.hhk-hide-percent').css("display", "table-cell");
-        }
-    }
-    $(document).ready(function() {
-        $( ".ckdate" ).datepicker({
-            changeMonth: true,
-            changeYear: true
-        });
-        $('#selType').change( function () {
-            hidePercent($(this));
-        });
-        hidePercent($('#selType'));
-        $('#selCamp').change(function () {
-            window.location = "campaignEdit.php?cp=" + $(this).val();
-        });
-    });
-        </script>
+        <script type="text/javascript" src="<?php echo CAMPAIGN_EDIT_JS; ?>"></script>
     </head>
     <body <?php if ($testVersion) echo "class='testbody'"; ?>>
-            <?php echo $menuMarkup; ?>
+        <?php echo $menuMarkup; ?>
         <div id="contentDiv">
 
             <h1><?php echo $wInit->pageHeading; ?></h1>
-            <div style="clear: both;">
-                <?php echo $resultMessage ?>
-            </div>
+
             <div class="ui-widget ui-widget-content ui-corner-all hhk-widget-content mb-3">
-                <form id="campForm" name="campForm" action="campaignEdit.php" method="post">
-            	<div class="ui-widget ui-widget-content ui-corner-all hhk-widget-content mb-3">
-                    <span>Select a Campaign to Edit: </span>
-                    <select style="width:230px" name="selCamp" id="selCamp"><?php echo $CampOpt ?></select>
-            	</div>
-                    <table>
-                        <tr>
-                            <td>
-                                <div class="mainDiv">
-                                    <table>
-                                        <tr>
-                                            <td><h4>Campaign Details</h4></td>
-                                        </tr>
-                                        <tr>
-                                            <th>Title</th>
-                                            <th>Start Date</th>
-                                            <th>End Date</th>
-                                        </tr>
-                                        <tr>
-                                            <td><input id="txtTitle" name="txtTitle" type="text" size="40" value="<?php echo $campaign->get_title(); ?>" /></td>
-                                            <td><INPUT TYPE='text' NAME='sdate' class="ckdate" VALUE='<?php echo $stDate; ?>' size=10 />
-                                            </td>
-                                            <td><INPUT TYPE='text' NAME='edate' class="ckdate" VALUE='<?php echo $enDate; ?>' size=10 />
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="mainDiv">
-                                    <table>
-                                        <tr>
-                                            <th>Min. Donation</th>
-                                            <th>Max. Donation</th>
-                                            <th>Goal</th>
-                                            <td>&nbsp;</td>
-                                            <th>Type</th>
-                                            <th class='hhk-hide-percent'>Value</th>
+                <form id="campForm" class="cf-form" novalidate
+                      data-campaign="<?php echo htmlspecialchars(json_encode($initial), ENT_QUOTES); ?>">
+                    <input type="hidden" name="cmd" value="save" />
 
-<!--                                            <th class='ui-widget-header'><span class="lbl">Lump Sum Cost</span></th>-->
-                                        </tr>
-                                        <tr>
-                                            <td>$<input id="txtMin" name="txtMin" type="text" size="10" value="<?php if ($campaign->get_mindonation() > 0) echo number_format($campaign->get_mindonation(), 2); ?>" /></td>
-                                            <td>$<input id="txtMax" name="txtMax" type="text" size="10" value="<?php if ($campaign->get_maxdonation() > 0)echo number_format($campaign->get_maxdonation(), 2); ?>" /></td>
-                                            <td>$<input id="txtTarget" name="txtTarget" type="text" size="10" value="<?php if ($campaign->get_target() > 0)echo number_format($campaign->get_target(), 2); ?>" /></td>
-                                            <td>&nbsp;</td>
-                                            <td><?php echo $selType->createMarkup(1); ?></td>
-                                            <td class="hhk-hide-percent"><input id="txtPercent" name="txtPercent" type="text" size="10" value="<?php if ($campaign->get_percentCut() > 0) echo number_format($campaign->get_percentCut(), 2); ?>" />%</td>
+                    <div class="cf-field">
+                        <label for="selCamp">Campaign</label>
+                        <select id="selCamp" name="campCode"><?php echo $campOpt; ?></select>
+                        <p class="cf-help">Choose "New" to create a campaign.</p>
+                    </div>
 
-<!--                                             <td class="tdBox">$<input id="txtLumpsum" name="txtLumpsum" type="text" size="10" value=""/></td>-->
-                                        </tr>
-                                    </table>
+                    <div class="hhk-flex hhk-flex-wrap cf-groups">
+                        <fieldset>
+                            <legend>Details</legend>
+
+                            <div class="cf-field">
+                                <label for="txtTitle">Title<span class="cf-req" aria-hidden="true">*</span></label>
+                                <input type="text" id="txtTitle" name="title" maxlength="250" required aria-describedby="err-title" />
+                                <div class="cf-error" id="err-title" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="txtStart">Start Date<span class="cf-req" aria-hidden="true">*</span></label>
+                                <input type="date" id="txtStart" name="startDate" required aria-describedby="err-startDate" />
+                                <div class="cf-error" id="err-startDate" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="txtEnd">End Date<span class="cf-req" aria-hidden="true">*</span></label>
+                                <input type="date" id="txtEnd" name="endDate" required aria-describedby="err-endDate" />
+                                <div class="cf-error" id="err-endDate" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="selStatus">Status<span class="cf-req" aria-hidden="true">*</span></label>
+                                <select id="selStatus" name="status" required aria-describedby="err-status"><?php echo $statusOpt; ?></select>
+                                <div class="cf-error" id="err-status" role="alert"></div>
+                            </div>
+                        </fieldset>
+
+                        <fieldset>
+                            <legend>Donations</legend>
+
+                            <div class="cf-field">
+                                <label for="selType">Type<span class="cf-req" aria-hidden="true">*</span></label>
+                                <select id="selType" name="type" required aria-describedby="err-type"><?php echo $typeOpt; ?></select>
+                                <div class="cf-error" id="err-type" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field" id="percentField" hidden>
+                                <label for="txtPercent">Percentage<span class="cf-req" aria-hidden="true">*</span></label>
+                                <div class="cf-prefix">
+                                    <input type="text" id="txtPercent" name="percent" inputmode="decimal" aria-describedby="err-percent" /><span>%</span>
                                 </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="mainDiv">
-                                    <table>
-                                        <tr>
-                                            <th>Status</th>
-                                            <th>Last Updated</th>
-                                            <th>Updated By</th>
-                                            <th>Category</th>
-                                            <th>Mail Merge Code</th>
-                                        </tr>
-                                        <tr>
-                                            <td><select id="selStatus" name="selStatus"><?php echo $statusOpt ?></select></td>
-                                            <td><input type="text" class="ro"  size="10" readonly="readonly" value="<?php echo $lastDate; ?>" /></td>
-                                            <td><input type="text" class="ro"  size="10" readonly="readonly" value="<?php echo $campaign->get_updatedby(); ?>"/></td>
-                                            <td><input id="txtCat" name="txtCat" type="text" value="<?php echo $campaign->get_category(); ?>" /></td>
-                                            <td><input id="txtMergeCode" name="txtMergeCode" type="text" value="<?php echo $campaign->get_mergeCode(); ?>" /></td>
-                                        </tr>
-                                    </table>
+                                <div class="cf-error" id="err-percent" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="txtMin">Minimum Donation</label>
+                                <div class="cf-prefix"><span>$</span>
+                                    <input type="text" id="txtMin" name="minDonation" class="hhk-money" inputmode="decimal" aria-describedby="help-min err-minDonation" />
                                 </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="mainDiv">
-                                    <table>
-                                        <tr>
-                                            <th><span class="lbl">Description</span></th>
-                                        </tr>
-                                        <tr>
-                                            <td><textarea id="txtDesc" name="txtDesc" rows="1" cols="70" ><?php echo $campaign->get_description(); ?></textarea></td>
-                                        </tr>
-                                    </table>
+                                <p class="cf-help" id="help-min">Leave blank for no minimum.</p>
+                                <div class="cf-error" id="err-minDonation" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="txtMax">Maximum Donation</label>
+                                <div class="cf-prefix"><span>$</span>
+                                    <input type="text" id="txtMax" name="maxDonation" class="hhk-money" inputmode="decimal" aria-describedby="help-max err-maxDonation" />
                                 </div>
-                            </td>
-                        </tr>
-                    </table>
-                    <div class="hhk-flex mt-1" style="justify-content: space-evenly;">
-                    	<input type="reset" value="Reset" class="ui-button ui-widget ui-corner-all"/>
-                    	<input id="bttncamp" name="bttncamp" type="submit" value="Save" class="ui-button ui-widget ui-corner-all"/>
+                                <p class="cf-help" id="help-max">Leave blank for no maximum.</p>
+                                <div class="cf-error" id="err-maxDonation" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="txtTarget">Goal</label>
+                                <div class="cf-prefix"><span>$</span>
+                                    <input type="text" id="txtTarget" name="target" class="hhk-money" inputmode="decimal" aria-describedby="err-target" />
+                                </div>
+                                <div class="cf-error" id="err-target" role="alert"></div>
+                            </div>
+                        </fieldset>
+
+                        <fieldset>
+                            <legend>Reporting</legend>
+
+                            <div class="cf-field">
+                                <label for="txtCat">Category</label>
+                                <input type="text" id="txtCat" name="category" maxlength="15" aria-describedby="err-category" />
+                                <div class="cf-error" id="err-category" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="txtMergeCode">Mail Merge Code</label>
+                                <input type="text" id="txtMergeCode" name="mergeCode" maxlength="15" aria-describedby="err-mergeCode" />
+                                <div class="cf-error" id="err-mergeCode" role="alert"></div>
+                            </div>
+
+                            <div class="cf-field">
+                                <label for="txtDesc">Description</label>
+                                <textarea id="txtDesc" name="description" maxlength="250" rows="3" aria-describedby="err-description"></textarea>
+                                <div class="cf-error" id="err-description" role="alert"></div>
+                            </div>
+                        </fieldset>
+                    </div>
+
+                    <p class="cf-meta" id="campMeta"></p>
+
+                    <div class="cf-actions">
+                        <input type="button" id="btnReset" value="Reset" class="ui-button ui-widget ui-corner-all" />
+                        <input type="submit" id="btnSave" value="Save" class="ui-button ui-widget ui-corner-all" />
                     </div>
                 </form>
             </div>
-
-            <DIV ID="testdiv1" STYLE="position:absolute;visibility:hidden;background-color:white;"></DIV>
         </div>
     </body>
 </html>

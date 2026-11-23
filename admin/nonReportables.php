@@ -73,7 +73,7 @@ if (count($rows) > 0) {
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
         <title><?php echo $pageTitle; ?></title>
         <?php echo JQ_UI_CSS; ?>
-        <?php echo JQ_DT_CSS; ?>
+        <?php echo DT3_CSS; ?>
         <?php echo DEFAULT_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo NOTY_CSS; ?>
@@ -84,8 +84,8 @@ if (count($rows) > 0) {
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_DT_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo PRINT_AREA_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo DT3_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
 
         <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
@@ -96,9 +96,8 @@ if (count($rows) > 0) {
             $(document).ready(function() {
 
                 listTable = $('#tblCategory').dataTable({
-                    "displayLength": 50,
+                    "pageLength": 50,
                     "lengthMenu": [[25, 50, 100, -1], [25, 50, 100, "All"]],
-                    "dom": '<"top"ilf>rt<"bottom"ip>'
                 });
             });
         </script>
@@ -106,7 +105,7 @@ if (count($rows) > 0) {
     <body <?php if ($testVersion) echo "class='testbody'"; ?>>
 <?php echo $menuMarkup; ?>
         <div id="contentDiv">
-            <h1 style="margin: 10px 5px;">View Non-Reporting Members, Bad Addresses &#38; More.</h1>
+            <h1>View Non-Reporting Members, Bad Addresses &#38; More.</h1>
             <p></p>
             <div style="font-size:.9em;" class="ui-widget ui-widget-content ui-corner-all hhk-member-detail">
                 <table id="tblCategory" class="display">

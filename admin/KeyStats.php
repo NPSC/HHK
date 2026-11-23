@@ -290,7 +290,7 @@ function getPieChartMarkup($title, $chartId, $width = "335", $height = "120") {
         <title><?php echo $pageTitle; ?></title>
         <?php echo DEFAULT_CSS; ?>
         <?php echo JQ_UI_CSS; ?>
-        <?php echo JQ_DT_CSS; ?>
+        <?php echo DT3_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo NOTY_CSS; ?>
         <?php echo GRID_CSS; ?>
@@ -300,7 +300,8 @@ function getPieChartMarkup($title, $chartId, $width = "335", $height = "120") {
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_DT_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo DT3_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
 
         <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
@@ -309,25 +310,16 @@ function getPieChartMarkup($title, $chartId, $width = "335", $height = "120") {
         <script type="text/javascript">
             // Init j-query.
             $(document).ready(function() {
-//                var gdData = [$.gchart.series([<?php echo $guestDonors; ?>, <?php echo($guest); ?>])];
-//                var vdData = [$.gchart.series([<?php echo $DonorVolunteers; ?>, <?php echo($volunteer); ?>])];
-//                var notVolData = [$.gchart.series([<?php echo $notVolunteers; ?>, <?php echo($totalMembers); ?>])];
-//
-//                gdData[0].color = ['327E04'];
-//                notVolData[0].color = ['002EE6'];
 
                 $( "#tabs" ).tabs();
-//                $("#gdChart").gchart({series: gdData, backgroundColor: 'f5f3e5', dataLabels: ['Guest Donors', 'Guests']});
-//                $("#vdChart").gchart({series: vdData, backgroundColor: 'f5f3e5', dataLabels: ['Vol. Donors', 'Volunteers']});
-//                $("#nvChart").gchart({series: notVolData, backgroundColor: 'f5f3e5', dataLabels: ['Unregistered', 'Registered']});
+
                 detailsDT = $('#dataTbl').dataTable({
-                    "aoColumnDefs": [{
-                            "sType": 'numeric',
-                            "aTargets": [ 2,3,4,6,7,8 ]
+                    "columnDefs": [{
+                            "type": 'num',
+                            "targets": [ 2,3,4,6,7,8 ]
                         }],
-                    "iDisplayLength": 25,
-                    "aLengthMenu": [[25, 50, 100, -1], [25, 50, 100, "All"]],
-                    "sDom": '<"top"ilfp>rt<"bottom"p>'
+                    "pageLength": 25,
+                    "lengthMenu": [[25, 50, 100, -1], [25, 50, 100, "All"]],
                 });
             });
         </script>
@@ -335,7 +327,8 @@ function getPieChartMarkup($title, $chartId, $width = "335", $height = "120") {
     <body <?php if ($testVersion) echo "class='testbody'"; ?>>
             <?php echo $menuMarkup; ?>
         <div id="contentDiv">
-            <div id="tabs">
+            <h1><?php echo $wInit->pageHeading; ?></h1>
+            <div id="tabs" style="font-size:.9em;">
                 <ul>
                     <li><a href="#tabs-1">Member Statistics</a></li>
                     <li><a href="#tabs-2">Detailed Spreadsheet</a></li>

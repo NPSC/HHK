@@ -65,6 +65,8 @@ $uname = $uS->username;
 $userData = array();
 $userData["userName"] = $uname;
 $userData["donFlag"] = $donationsFlag;
+// Largest allowed donation; the donation dialog checks amounts against it before saving.
+$userData["maxDonate"] = floatval($uS->MaxDonate);
 
 
 
@@ -331,9 +333,16 @@ $recHistory = History::getMemberHistoryMarkup($dbh);
  */
 
 $donateMkup = '';
+$donFilterMkup = '';
+$donFilterScript = '';
 
 // but if $id = 0, disable the donation tab
 if ($id != 0 && $donationsFlag) {
+
+    // Donations list filter (time period + campaigns)
+    $donFilter = DonateMarkup::createListFilter($dbh);
+    $donFilterMkup = DonateMarkup::listFilterMarkup($donFilter);
+    $donFilterScript = $donFilter->getTimePeriodScript();
 
     $CampOpt = Campaign::CampaignSelOptionMarkup($dbh, '', false, false);
 
@@ -418,14 +427,13 @@ $alertMessage = $alertMsg->createMarkup();
         <?php echo JQ_UI_CSS; ?>
         <?php echo DEFAULT_CSS; ?>
         <?php echo FAVICON; ?>
-        <?php echo JQ_DT_CSS; ?>
+        <?php echo DT3_CSS; ?>
         <?php echo NOTY_CSS; ?>
         <?php echo MULTISELECT_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo UPPLOAD_CSS; ?>
-        <link href="css/volCtrl.css" rel="stylesheet" type="text/css" />
 
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
@@ -433,13 +441,13 @@ $alertMessage = $alertMsg->createMarkup();
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
 
         <script type="text/javascript" src="<?php echo MOMENT_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_DT_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo DT3_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
         <script type="text/javascript" src="<?php echo STATE_COUNTRY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo CREATE_AUTO_COMPLETE_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo MULTISELECT_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo LIBPHONENUMBER_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo ADDR_PREFS_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo PRINT_AREA_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo DIRRTY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
@@ -454,7 +462,7 @@ $alertMessage = $alertMsg->createMarkup();
             <?php echo $menuMarkup; ?>
         <div id="contentDiv">
 
-            <div class="hhk-flex my-3">
+            <div class="hhk-flex my-3 gap-3" style="flex-wrap: wrap-reverse;">
                 <?php echo $NiceName; ?>
             </div>
             <?php echo $resultMessage; ?> <?php echo $alertMessage; ?>
@@ -462,11 +470,11 @@ $alertMessage = $alertMsg->createMarkup();
                 <div class="ui-widget ui-widget-content ui-corner-all hhk-widget-content mb-2 hhk-flex" style="font-size:0.95em;padding: 0.7em 1.0em;">
                     <?php echo $nameMarkup; ?>
                 </div>
-                <div id="linkTabs" class="ui-widget ui-widget-content ui-corner-all hhk-widget-content mb-2" style="font-size:0.95em;padding: 0.7em 1.0em;">
+                <div id="linkTabs" class="ui-widget ui-widget-content ui-corner-all hhk-widget-content mb-2 hhk-flex hhk-flex-wrap" style="font-size:0.95em;padding: 0.7em 1.0em; gap:1rem;">
                         <?php echo $relationsMarkup; ?>
                 </div>
-                <div id="divaddrTabs" class="hhk-showonload hhk-flex hhk-flex-wrap" style="display:none;">
-                    <div id="phEmlTabs" class="hhk-member-detail mr-2 mb-2">
+                <div id="divaddrTabs" class="hhk-showonload hhk-flex hhk-flex-wrap gap-2 mb-2" style="display:none;">
+                    <div id="phEmlTabs" class="hhk-member-detail">
                         <ul>
                             <li><a href="#prefTab" title="Show only preferred phone and Email">Summary</a></li>
                             <li><a href="#phonesTab" title="Edit the Phone Numbers and designate the preferred number">Phone</a></li>
@@ -482,10 +490,10 @@ $alertMessage = $alertMsg->createMarkup();
                             <?php echo $emailMkup; ?>
                         </div>
                     </div>
-                    <div id="addrsTabs" class="hhk-member-detail mr-2 mb-2">
+                    <div id="addrsTabs" class="hhk-member-detail">
                         <?php echo $addrPanelMkup; ?>
                     </div>
-                    <div id="demographicTabs" class="hhk-member-detail mr-2 mb-2">
+                    <div id="demographicTabs" class="hhk-member-detail">
                         <?php echo $miscTabs; ?>
                     </div>
                 </div>
@@ -493,17 +501,15 @@ $alertMessage = $alertMsg->createMarkup();
                     <ul>
                         <li><a href="#vhistory">History</a></li>
                         <?php echo $volTabNames; ?>
-                        <?php if ($donationsFlag) { echo "<li id='donblank'><a href='#vdonblank'>Donations...</a></li>\n"; } ?>
+                        <?php if ($donationsFlag) { echo "<li id='donations'><a href='#vdonations'>Donations</a></li>\n"; } ?>
                         <li id="notes"><a href="#vnotes">Notes</a></li>
                         <?php echo ($name->getMemberDesignation() == MemDesignation::Individual ? "<li id='wbuser'><a href='#vwuser'>Web Account...</a></li>": ''); ?>
                         <li id="changelog"><a href="#vchangelog">Change Log</a></li>
                     </ul>
-                    <div id="vhistory" style="background:#EFDBC2;">
+                    <div class="hhk-overflow-x" id="vhistory" style="background:#EFDBC2;">
                             <?php echo $recHistory; ?>
                     </div>
-                    <div id="widget-docs">
-                        <?php echo $volPanelMkup; ?>
-                    </div>
+                    <?php echo $volPanelMkup; ?>
                     <div id="vnotes" >
                         <?php echo $notesMarkup; ?>
                         <div id="vmemnotes"></div>
@@ -511,7 +517,17 @@ $alertMessage = $alertMsg->createMarkup();
                     <div id="vchangelog" class="ignrSave">
                       <table style="width:100%;" class="display ignrSave" id="dataTbl"></table>
                     </div>
-                    <div id="vdonblank"> </div>
+                    <?php if ($donationsFlag) { ?>
+                    <div id="vdonations" class="ignrSave">
+                        <?php if ($id != 0) { ?>
+                        <?php echo $donFilterMkup; ?>
+                        <div id="divListDonation">
+                            <div id="donSummary" style="font-size:smaller; margin:0.5em 0;"></div>
+                            <table id="tblDonations" class="display compact" style="width:100%;"></table>
+                        </div>
+                        <?php } ?>
+                    </div>
+                    <?php } ?>
                     <div id="vwuser"> </div>
                </div>
                 <!-- End of Tabs Control -->
@@ -529,9 +545,6 @@ $alertMessage = $alertMsg->createMarkup();
             </div>
             <div id="vdon" style="display:none;font-size:0.9em;">
                 <?php echo $donateMkup; ?>
-                <div id="divListDonation">
-                    <input type="checkbox" class="hhk-undonate" />
-                </div>
             </div>
             <?php if (\HHK\sec\ReauthGuard::isAuthorizedFor($dbh, \HHK\sec\ReauthGuard::PURPOSE_WEB_USER)) { ?>
             <div id="webUserGuard" style="display:none;" data-purpose="<?php echo \HHK\sec\ReauthGuard::PURPOSE_WEB_USER; ?>" data-id="<?php echo intval($id); ?>" data-name="<?php echo htmlspecialchars($memberData['memName']); ?>" data-min-length="<?php echo max(8, intval($uS->minPassLength)); ?>"></div>
@@ -559,11 +572,29 @@ $alertMessage = $alertMsg->createMarkup();
             echo '<script type="text/javascript" src="' . UPPLOAD_JS . '"></script>';
         ?>
         	<script>
-        		$(document).ready(function(){
+        		document.addEventListener("DOMContentLoaded", function () {
         			window.uploader = new Upploader.Uppload({lang: Upploader.en});
         		});
         	</script>
         <?php } ?>
-        <script type="text/javascript"><?php include_once("js/nameEd.js") ?></script>
+        <script type="text/javascript">
+            var memData = <?php echo $memDataJSON; ?>;
+            var userData = <?php echo $usrDataJSON; ?>;
+            var listJSON = 'ws_gen.php?cmd=chglog&uid=' + memData.id;
+            var savePressed = false;
+            var forceNamePrefix = <?php echo json_encode(!empty($uS->ForceNamePrefix)); ?>;
+            var showGuestPhoto = '<?php echo $uS->ShowGuestPhoto; ?>';
+        </script>
+
+        <script type="text/javascript" src="js/nameEd.js<?php echo JSV; ?>"></script>
+        <?php if ($donFilterScript != '') { ?>
+        <script type="text/javascript">
+            // Donations list filter (ReportFilter::getTimePeriodScript). Must run after nameEd.js's
+            // DOMContentLoaded handler: its $('.ckdate').datepicker() would otherwise claim every date field.
+            document.addEventListener("DOMContentLoaded", function () {
+                <?php echo $donFilterScript; ?>
+            });
+        </script>
+        <?php } ?>
     </body>
 </html>

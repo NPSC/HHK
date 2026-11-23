@@ -280,6 +280,12 @@ FROM `reservation` `r`
             $dataArray['vehicle'] = $this->vehicleMarkup($dbh);
         }
 
+        // Checklist (saved by ActiveReservation::saveResv).
+        $checklistMkup = $this->checklistSectionMarkup($dbh);
+        if ($checklistMkup != '') {
+            $dataArray['checklist'] = $checklistMkup;
+        }
+
         // Reservation status title
         $dataArray['rStatTitle'] = '';
 
@@ -355,7 +361,7 @@ FROM `reservation` `r`
         }
 
         // Is another visit still in the room?
-        $occupiedMsg = $this->roomOccupiedMessage($dbh, $resv->getIdResource());
+        $occupiedMsg = $this->roomOccupiedMessage($dbh, $resv->getIdResource(), $this->reserveData->getArrivalDT()->format('Y-m-d'), $this->reserveData->getDepartureDT()->format('Y-m-d'));
 
         if ($occupiedMsg != '') {
             $this->reserveData->addError($occupiedMsg);

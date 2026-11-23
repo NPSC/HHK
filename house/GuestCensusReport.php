@@ -51,7 +51,7 @@ if (isset($_POST['btnExcel-' . $report->getInputSetReportName()])) {
         <title><?php echo $pageTitle; ?></title>
         <?php echo JQ_UI_CSS; ?>
         <?php echo HOUSE_CSS; ?>
-        <?php echo JQ_DT_CSS ?>
+        <?php echo DT3_CSS ?>
         <?php echo FAVICON; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NOTY_CSS; ?>
@@ -61,7 +61,8 @@ if (isset($_POST['btnExcel-' . $report->getInputSetReportName()])) {
 
         <script type="text/javascript" src="<?php echo JQ_JS ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_DT_JS ?>"></script>
+        <script type="text/javascript" src="<?php echo DT3_JS ?>"></script>
+        <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo MOMENT_JS ?>"></script>
 
@@ -85,12 +86,20 @@ if (isset($_POST['btnExcel-' . $report->getInputSetReportName()])) {
                     doc.pageMargins = [20, 20, 20, 20];
                     doc.defaultStyle.fontSize = 8;
                     doc.styles.tableHeader.fontSize = 7;
-                    doc.styles.tableBodyEven.alignment = 'center';
-                    doc.styles.tableBodyOdd.alignment = 'center';
                     doc.styles.tableFooter.fontSize = 8;
                     doc.styles.tableFooter.alignment = 'center';
 
                     var body = doc.content[tableIdx].table.body;
+
+                    // Buttons 4 gives body cells no style (no tableBodyEven/Odd; striping is in the table layout),
+                    // so center them directly. Header and footer cells keep their own centered styles.
+                    body.forEach(function (row) {
+                        row.forEach(function (cell) {
+                            if (!cell.style && cell.alignment === undefined) {
+                                cell.alignment = 'center';
+                            }
+                        });
+                    });
                     var rosterCol = body[0].findIndex(function (c) { return c.text === 'Guest Roster'; });
                     var dateCol = body[0].findIndex(function (c) { return c.text === 'Date'; });
 

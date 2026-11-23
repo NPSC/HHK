@@ -139,12 +139,13 @@ if (count($rows) > 0) {
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo BOOTSTRAP_ICONS_CSS; ?>
-        <link href="../css/datatables.min.css" rel="stylesheet">
+        <?php echo DT3_CSS; ?>
 
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
-        <script src="../js/datatables2.min.js"></script>
+        <script src="<?php echo DT3_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo MOMENT_JS; ?>"></script>
 
@@ -161,14 +162,14 @@ if (count($rows) > 0) {
             wUserCols;
 
         wUserCols = [
-            {data: 'Id', title: 'id', sortable: false},
+            {data: 'Id', title: 'id', orderable: false},
             {data: 'Name', title: 'Name'},
             {data: 'Username', title: 'Username'},
             {data: 'Type', title: 'Type'},
             {data: 'Status', title: 'Status'},
             {data: 'Role', title: 'Role'},
             {data: 'Default Page', title: 'Default Page'},
-            {data: 'Authorization Code', title: 'Authorization Code', sortable: false},
+            {data: 'Authorization Code', title: 'Authorization Code', orderable: false},
             {data: 'Last Login', title: 'Last Login', render: function (data, type) {return dateRender(data, type, dateTimeFormat);}},
             {data: 'Password Changed', title: 'Password Changed', render: function (data, type) {return dateRender(data, type, dateTimeFormat);}},
             {data: 'Password Expires', title: 'Password Expires', render: function (data, type) {return dateRender(data, type, dateTimeFormat);}},
@@ -179,21 +180,15 @@ if (count($rows) > 0) {
 
         if (isAdmin) {
             // Add to beginning of the array
-            wUserCols.unshift( {data: 'x',  title: 'x', sortable:false} );
+            wUserCols.unshift( {data: 'x',  title: 'x', orderable:false} );
         }
 
 
         $('#dataTbl').dataTable({
-            "displayLength": 25,
+            "pageLength": 25,
             order: false,
             "lengthMenu": [[25, 50, 100, -1], [25, 50, 100, "All"]],
-            columns: wUserCols,
-            layout: {
-                topStart: 'info',
-                bottom: 'paging',
-                bottomStart: null,
-                bottomEnd: null
-            }
+            columns: wUserCols
         });
 
         $('div#vollisting').on('change', 'input.delCkBox', function() {

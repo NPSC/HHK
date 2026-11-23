@@ -6489,6 +6489,42 @@ VALUES
 	),
 	(
 		143,
+		'OccupancyReport.php',
+		31,
+		'Occupancy Report',
+		'',
+		1,
+		'h',
+		'102',
+		'h',
+		'p'
+	),
+	(
+		144,
+		'BillingAgentReport.php',
+		31,
+		'Billing Agent Report',
+		'',
+		1,
+		'h',
+		'102',
+		'o',
+		'p'
+	),
+	(
+		145,
+		'AdditionalChargesReport.php',
+		31,
+		'Additional Charges Report',
+		'',
+		1,
+		'h',
+		'102',
+		'q',
+		'p'
+	),
+	(
+		146,
 		'ws_search.php',
 		31,
 		'',
@@ -6665,8 +6701,14 @@ VALUES
 	(141, 'ga'),
 	(141, 'gr'),
 	(142, 'db'),
-	(143, 'g'),
-	(143, 'ga');
+	(143, 'ga'),
+	(143, 'gr'),
+	(144, 'ga'),
+	(144, 'gr'),
+	(145, 'ga'),
+	(145, 'gr'),
+	(146, 'g'),
+	(146, 'ga');
 
 -- ;
 UNLOCK TABLES;

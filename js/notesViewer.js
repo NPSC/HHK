@@ -33,7 +33,7 @@
                 "targets":0,
                         title: "Flag",
                         data: "Flag",
-                        sortable: true,
+                        orderable: true,
                         searchable: false,
                         className:'actionBtns',
                         width: "40px",
@@ -45,7 +45,7 @@
                 "targets":1,
                         title: "Actions",
                         data: "Action",
-                        sortable: false,
+                        orderable: false,
                         searchable: false,
                         className:'actionBtns',
                         width: "50px",
@@ -57,7 +57,7 @@
                 "targets":2,
                         title: "Date",
                         data: 'Date',
-                        sortable: true,
+                        orderable: true,
                         width: "110px",
                         render: function (data, type) {
                             return dateRender(data, type, 'MMM D, YYYY h:mm a');
@@ -67,7 +67,7 @@
                 "targets":3,
                         title: "User",
                         searchable: true,
-                        sortable: true,
+                        orderable: true,
                         data: "User",
                         width: "100px"
                 },
@@ -75,7 +75,7 @@
                 "targets":4,
                         title: "Note",
                         searchable: true,
-                        sortable: false,
+                        orderable: false,
                         className:'noteText',
                         data: "Note",
                         render: function (data, type, row) {
@@ -88,7 +88,7 @@
                 },
                 {
                 "targets":5,
-                        sortable: false,
+                        orderable: false,
                         searchable: false,
                         visible: false,
                         data: "Title"
@@ -112,7 +112,7 @@
                 case "staff":
         	    settings.dtCols.push({
                 	"targets": 4,
-                        sortable: true,
+                        orderable: true,
                         searchable: true,
                         data: "Category",
                         title: "Category",
@@ -132,7 +132,7 @@
                     default:
                         settings.dtCols.push({
                             "targets": 4,
-                                sortable: true,
+                                orderable: true,
                                 searchable: true,
                                 data: "group",
                                 title: "group",
@@ -144,7 +144,7 @@
            /* 
             settings.dtCols.push({
                 "targets": 6,
-                    sortable: true,
+                    orderable: true,
                     searchable: true,
                     data: "Guest",
                     title: "Guest",
@@ -164,7 +164,7 @@
 
             settings.dtCols.push({
                 "targets": 7,
-                    sortable: true,
+                    orderable: true,
                     searchable: true,
                     data: "room",
                     title: "Room",
@@ -728,11 +728,10 @@
 		        "serverSide": true,
 		        "processing": true,
 		        "deferRender": true,
-		        "language": {"sSearch": "Search Notes:"},
-		        "sorting": [[0,'desc'], [2,'desc']],
-		        "displayLength": settings.defaultLength,
+		        "language": {"search": "Search Notes:"},
+		        "order": [[0,'desc'], [2,'desc']],
+		        "pageLength": settings.defaultLength,
 		        "lengthMenu": settings.defaultLengthMenu,
-	                "dom": '<"dtTop"if><"hhk-overflow-x"rt><"dtBottom"lp><"clear">',
 		        ajax: {
 		            url: settings.serviceURL,
 	                data: {
@@ -788,8 +787,7 @@
             $wrapper.find('.flag').checkboxradio({icon: false});
             
             //add ignrSave class to Dt controls
-            $(".dataTables_filter").addClass('ignrSave');
-            $(".dtBottom").addClass('ignrSave');
+            $wrapper.find(".dt-search, .dt-length").addClass('ignrSave');
             
         }
         
@@ -805,7 +803,8 @@
             createRoleAutoComplete($('#noteGuest'), 3, {cmd: 'guest'},
             function (item) {
                 if (item.id > 0) {
-                    $('#noteGuest').data("guestId", item.id);
+                    $('#noteGuest').data("guestId", item.id)
+                        .val(new DOMParser().parseFromString(item.value, 'text/html').documentElement.textContent);
                 }
             },
             false);

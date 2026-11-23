@@ -200,6 +200,9 @@ table
     vertical-align: middle;
     padding: 2px 3px;
 }
+.option-description table {
+    width: 100%;
+}
 .hhk-tdbox td {
     border: 1px solid #D4CCB0;
     vertical-align: middle;
@@ -258,39 +261,70 @@ outline: none;
 	margin-bottom: 0.5em;
 }
 
+/* NameEdit "Record Donation" dialog form */
+table.hhk-donate-form {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0 4px;
+}
+table.hhk-donate-form td {
+	border: none;
+	padding: 2px 4px;
+	vertical-align: middle;
+}
+table.hhk-donate-form td.tdlabel {
+	width: 1%;
+	white-space: nowrap;
+	padding-right: 10px;
+}
+table.hhk-donate-form td.tdlabel label {
+	font-weight: bold;
+}
+table.hhk-donate-form select,
+table.hhk-donate-form input,
+table.hhk-donate-form textarea {
+	width: 100%;
+	box-sizing: border-box;
+}
+table.hhk-donate-form textarea {
+	resize: vertical;
+}
+.hhk-donate-hint {
+	font-size: 0.85em;
+	opacity: 0.8;
+	margin-top: 2px;
+}
+
 /* Datatables fixes */
 
-.dataTables_wrapper .dataTables_length select {
+div.dt-container .dt-length select,
+div.dt-container .dt-search input {
 	background-color: white !important;
 }
 
-.dataTables_wrapper .dataTables_filter input {
-	background-color: white !important;
+/* control rows (length/search, info/paging, buttons) */
+div.dt-container div.dt-layout-row:not(.dt-layout-table) {
+	padding: 0 8px;
+	box-sizing: border-box;
 }
 
-.dataTables_wrapper .top, .dataTables_wrapper .bottom,.dataTables_wrapper .dtTop, .dataTables_wrapper .dtBottom {
-	padding: 8px;
-	
+/* DataTables 3 jQuery UI styling forces a light header background (#f6f6f6), which hides
+   the theme's white header text.  Restore the theme's ui-state-default header and use
+   light sort arrows. */
+table.dataTable thead > tr > th.ui-state-default,
+table.dataTable thead > tr > td.ui-state-default {
+	background: #459e00 url("jqui/images/ui-bg_highlight-hard_15_459e00_1x100.png") 50% 50% repeat-x;
+	font-weight: bold;
+}
+table.dataTable thead {
+	--dt-order-arrow_color: rgb(255, 255, 255);
+	--dt-order-arrow_color-current: rgb(255, 255, 255);
 }
 
-.dataTables_wrapper .top:before,
-.dataTables_wrapper .bottom:before,
-.dataTables_wrapper .top:after,
-.dataTables_wrapper .bottom:after,
-.dataTables_wrapper .dtTop:before,
-.dataTables_wrapper .dtBottom:before,
-.dataTables_wrapper .dtTop:after,
-.dataTables_wrapper .dtBottom:after  {
-	content: "";
-    display: table;
-    border-collapse: collapse;
-}
-
-.dataTables_wrapper .top:after,
-.dataTables_wrapper .bottom:after,
-.dataTables_wrapper .dtTop:after,
-.dataTables_wrapper .dtBottom:after {
-	clear: both;
+/* let wide tables scroll horizontally (replaces the old hhk-overflow-x dom wrapper) */
+div.dt-container div.dt-layout-table > div.dt-layout-cell {
+	overflow-x: auto;
+	min-width: 0;
 }
 
 /* use white ui-icons on tabs */
@@ -407,4 +441,161 @@ ul.ui-tabs-nav .ui-state-active .ui-icon {
 }
 .w-25 {
     width: 25%;
+}
+
+.hhk-newlink {
+    cursor: pointer;
+}
+
+.hhk-relations table {
+    min-width: 125px;
+}
+
+
+
+
+.cf-form fieldset { 
+    border: 1px solid #d5d5d5; 
+    border-radius: 4px; 
+    padding: .75rem 1rem .25rem; 
+    margin: 0 0 1rem; 
+}
+
+.cf-form legend { 
+    font-weight: bold; 
+    padding: 0 .35rem; 
+    width: auto; 
+    font-size: 1em; 
+}
+
+.cf-field { 
+    display: flex; 
+    flex-direction: column; 
+    margin-bottom: .85rem;
+}
+
+/* display:flex above would otherwise override the hidden attribute */
+.cf-field[hidden] {
+    display: none;
+}
+
+.cf-field label {
+    font-weight: bold; 
+    margin-bottom: .25rem; 
+}
+
+.cf-field input[type=text], .cf-field input[type=date], .cf-field select, .cf-field textarea {
+    width: 100%; 
+    box-sizing: border-box; 
+    padding: .35rem .45rem; 
+    border: 1px solid #aaa; 
+    border-radius: 3px; 
+    font: inherit; 
+    background: #fff;
+}
+
+.cf-field textarea { 
+    min-height: 5rem; 
+    resize: vertical; 
+}
+
+.cf-req { 
+    color: #b30000; 
+    margin-left: .15rem; 
+}
+
+.cf-help { 
+    font-size: .85em; 
+    color: #555; 
+    margin: .2rem 0 0; 
+}
+
+.cf-prefix { 
+    display: flex; 
+    align-items: center; 
+}
+            
+.cf-prefix > span { 
+    padding: 0 .4rem; 
+}
+            
+.cf-error { 
+    color: #b30000; 
+    font-size: .85em; 
+    margin-top: .2rem; 
+    min-height: 0; 
+}
+            
+.cf-error:empty { 
+    display: none; 
+}
+            
+.cf-has-error input, .cf-has-error select, .cf-has-error textarea { 
+    border-color: #b30000; 
+    background-color: #fff6f6; 
+}
+            
+.cf-meta { 
+    font-size: .85em; 
+    color: #555; 
+    margin: 0 0 1rem; 
+}
+            
+.cf-groups { 
+    gap: 1rem; 
+    margin-bottom: 1rem; 
+}
+            
+.cf-groups fieldset { 
+    flex: 0 0 18rem; 
+    min-width: 0; 
+    margin: 0; 
+}
+            
+@media (max-width: 64rem) {
+                
+    .cf-groups { 
+        flex-wrap: wrap; 
+    }
+                
+    .cf-groups fieldset { 
+        flex: 1 1 18rem; 
+    }
+            
+}
+            
+.cf-actions {
+    display: flex;
+    gap: .75rem;
+    justify-content: flex-end;
+}
+
+/* CategoryEdit category list (borders and padding come from .hhk-tdbox, like Resource Builder) */
+.ce-table .ce-num {
+    text-align: right;
+}
+
+.ce-table .ce-center {
+    text-align: center;
+}
+
+.ce-table .ce-code {
+    color: #555;
+    font-size: .9em;
+}
+
+.ce-table tr.ce-deleting input[type=text] {
+    text-decoration: line-through;
+    color: #888;
+}
+
+
+.gap-1 {
+    gap: 0.25rem;
+}
+.gap-2 {
+    gap: 0.5rem;
+}
+.gap-3 {
+    gap: 1rem;
 }

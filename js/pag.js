@@ -640,3 +640,71 @@ $(document).ready(
 		});
 		$(document).find("textarea.hhk-autosize").trigger("input");
 });
+
+/**
+ * Restrict text inputs to numbers.  Non-numeric characters are stripped as the user types,
+ * and the value is formatted once the user leaves the field.
+ *
+ * @param {jQuery} $inputs
+ * @param {function} formatter value formatter run on blur; defaults to 2 decimal places (money)
+ * @returns {undefined}
+ */
+function setupNumericInputs($inputs, formatter) {
+    "use strict";
+
+    if (typeof formatter !== 'function') {
+        formatter = function (val) {
+            var amt = parseFloat(val);
+            return isNaN(amt) ? '' : amt.toFixed(2);
+        };
+    }
+
+    // Strip non-numeric, non-decimal characters as the user types.
+    $inputs.on('input', function () {
+        var val = this.value;
+        var stripped = val.replace(/[^0-9.]/g, '');
+
+        if (stripped !== val) {
+            var pos = Math.max(0, this.selectionStart - (val.length - stripped.length));
+            this.value = stripped;
+            this.setSelectionRange(pos, pos);
+        }
+    });
+
+    // Format once the user leaves the field.
+    $inputs.on('blur', function () {
+        this.value = formatter(this.value);
+    });
+}
+
+/**
+ * Check-in buttons: make sure no other visit is still in the reservation's room
+ * before going to the check-in page.  Shows the reason if the room is occupied.
+ *
+ * @param {number} rid  Reservation Id
+ * @param {string} url  Check-in page to open when the room is free
+ */
+function checkinIfRoomFree(rid, url) {
+
+    $.post('ws_resv.php', {cmd: 'ckinRoomFree', rid: rid}, function (data) {
+
+        try {
+            data = $.parseJSON(data);
+        } catch (err) {
+            flagAlertMessage(err.message, 'error');
+            return;
+        }
+
+        if (data.error) {
+            flagAlertMessage(data.error, 'error');
+            return;
+        }
+
+        if (data.occupied) {
+            flagAlertMessage(data.occupied, 'error');
+            return;
+        }
+
+        window.open(url, '_self');
+    });
+}

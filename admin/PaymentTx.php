@@ -206,7 +206,8 @@ $txSelector = HTMLSelector::generateMarkup(
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo BOOTSTRAP_ICONS_CSS; ?>
-        <?php echo JQ_DT_CSS; ?>
+        <?php echo DT3_CSS; ?>
+
 
         <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
@@ -215,7 +216,8 @@ $txSelector = HTMLSelector::generateMarkup(
 
         <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_DT_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo DT3_JS; ?>"></script>
+        <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
         <script type="text/javascript" src="<?php echo MOMENT_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo API_LOG_VIEWER_JS; ?>"></script>
 
@@ -235,7 +237,7 @@ $txSelector = HTMLSelector::generateMarkup(
     <body <?php if ($testVersion){ echo "class='testbody'";} ?> >
         <?php echo $menuMarkup; ?>
         <div id="contentDiv">
-            <h2><?php echo $wInit->pageHeading; ?></h2>
+            <h1><?php echo $wInit->pageHeading; ?></h1>
             <div id="divAlertMsg"><?php echo $resultMessage; ?></div>
             <div id="vcategory" class="ui-widget ui-widget-content ui-corner-all hhk-tdbox hhk-widget-content mb-3" style="text-align:center;">
             <form method="post">
