@@ -82,6 +82,39 @@ Once the site works from `public/`, delete what's left of the old layout in the 
 
 Unzipping a release over a site only adds files, so these won't go away by themselves.
 
+### 6. Remove old payment logs
+
+HHK no longer writes SOAP payment logs. An old `patch/soapLog.xml` may contain card transaction data and the Vantiv merchant password in plain text. In the old layout, `patch/` was inside the web root, so the file may have been downloadable.
+
+Check every site for `patch/soapLog.xml`, including its backups. Do this before upgrading if the upgrade deletes files that aren't in the release (such as `rsync --delete`). If you find one:
+
+1. Block web access to it.
+2. Check the web server logs for requests to `/patch/soapLog.xml` (with the site's path in front, if it has one).
+3. Follow the payment data process, then securely delete the file and any backup copies.
+4. If it may have been downloaded, change the Vantiv merchant password.
+
+### 7. Choose what happens to current logins
+
+**Decide this before updating the code.** Each login session now works only on the site that created it. Sessions from before the upgrade don't record their site, so by default **everyone has to log in again once**. Unsaved work may be lost, so upgrade outside busy hours.
+
+**To keep people logged in,** set a grace period just before updating the site's code. Until it ends, the site accepts an old session if its database details match `.env`, and records the site in it.
+
+1. Get a time two hours from now: `date -d '+2 hours' +%s`
+2. Add it to the site's `.env`: `SESSION_GRACE_UNTIL="<number>"`
+3. Update the site's code before that time.
+4. Remove the line once the time has passed. If it's left in, it has no effect after that time.
+
+- Two hours is enough: HHK logs people out after 45 minutes of inactivity at most, and active sessions are updated on their next request.
+- The value must be a Unix timestamp in seconds, no more than 24 hours ahead. If it's missing, invalid, too far ahead or in the past, old sessions aren't accepted.
+- `DB_URL` and `DB_SCHEMA` must exactly match the old `site.cfg` values. `localhost` and `127.0.0.1` don't match.
+- **Don't use a grace period if you suspect someone has used one site's login on another.** It can't detect a session where that already happened, and once accepted, that session can stay active after the grace period ends.
+
+Whether or not you use a grace period:
+
+- Each site needs its own `DB_URL` and `DB_SCHEMA` combination.
+- Changing either value later logs everyone out again.
+- Sites that haven't been upgraded don't check sessions, so they can still accept another site's login. If sites share `session.save_path`, upgrade all of them as soon as you can.
+
 ### Developers
 
 - Run `composer install` (adds `vlucas/phpdotenv`).

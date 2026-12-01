@@ -67,12 +67,11 @@ abstract class AbstractMercRequest {
     /**
      * Summary of submit
      * @param array $gway
-     * @param mixed $trace
      * @throws UnexpectedValueException
      * @throws \HHK\Exception\PaymentException
      * @return TResponse
      */
-    public function submit(array $gway, $trace = FALSE) {
+    public function submit(array $gway) {
 
         // Check credentials for type and contents
         if (is_null($gway['Merchant_Id']) || $gway['Merchant_Id'] == '' || is_null($gway['Password']) || $gway['Password'] == '') {
@@ -90,7 +89,7 @@ abstract class AbstractMercRequest {
 
         try {
             // Create the Soap, prepre the data
-            $txClient = new \SoapClient($gway['Credit_Url'], array('trace'=>$trace));
+            $txClient = new \SoapClient($gway['Credit_Url']);
 
             // Each child object must call its own Soap function.  This can be rewritten so that the children objecs
             // set a string function name, but then we have to get into the Soap.
@@ -98,15 +97,6 @@ abstract class AbstractMercRequest {
 
         } catch (\SoapFault $sf) {
             throw new PaymentException('Problem with HHK web server contacting the Mercury Payment system:  ' . $sf->getMessage() .     ' (' . $sf->getCode() . '); ' . ' Trace: ' . $sf->getTraceAsString());
-        }
-
-        try {
-            if ($trace) {
-                file_put_contents(REL_BASE_DIR . 'patch' . DS . 'soapLog.xml', $txClient->__getLastRequest() . $txClient->__getLastResponse(), FILE_APPEND);
-            }
-        } catch(\Exception $ex) {
-
-            //throw new Hk_Exception_Payment('Trace file error:  ' . $ex->getMessage());
         }
 
         return $xaction;

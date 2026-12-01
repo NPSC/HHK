@@ -62,7 +62,7 @@ abstract class AbstractMercTokenRequest extends AbstractMercRequest {
      * @throws PaymentException
      * @throws UnexpectedValueException
      */
-    public function submit(array $gway, $trace = FALSE) {
+    public function submit(array $gway) {
 
         // Check credentials for type and contents
         if (is_null($gway['Merchant_Id']) || $gway['Merchant_Id'] == '' || is_null($gway['Password']) || $gway['Password'] == '') {
@@ -74,19 +74,11 @@ abstract class AbstractMercTokenRequest extends AbstractMercRequest {
         $data = array("request" => $this->getFieldsArray(), "password" => $gway['Password']);
 
         try {
-            $txClient = new \SoapClient($gway['Trans_Url'], array('trace'=>$trace));
+            $txClient = new \SoapClient($gway['Trans_Url']);
             $xaction = $this->execute($txClient, $data);
 
         } catch (\SoapFault $sf) {
             throw new PaymentException('Problem with HHK web server contacting the Worldpay Payment system:  ' . $sf->getMessage());
-        }
-
-        try {
-            if ($trace) {
-                file_put_contents(REL_BASE_DIR . 'patch' . DS . 'soapLog.xml', $txClient->__getLastRequest() . $txClient->__getLastResponse(), FILE_APPEND);
-            }
-        } catch(\Exception $ex) {
-            //throw new Hk_Exception_Payment('Trace file error:  ' . $ex->getMessage());
         }
 
         return $xaction;

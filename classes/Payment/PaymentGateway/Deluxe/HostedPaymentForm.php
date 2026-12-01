@@ -29,7 +29,6 @@ class HostedPaymentForm {
 
         $uS = Session::getInstance();
         $dataArray = array();
-        $trace = FALSE;
 
         $creds = $gway->getCredentials();
 

@@ -48,15 +48,13 @@ class TokenTX {
     public static function CreditSaleToken(\PDO $dbh, $idGuest, $idReg, VantivGateway $gway, CreditSaleTokenRequest $cstReq, $payNotes, $payDate) {
 
         $uS = Session::getInstance();
-        $trace = FALSE;
 
         if (strtolower($uS->mode) !== Mode::Live) {
             $cstReq->setOperatorID('test');
-            //$trace = TRUE;
         }
 
         // Call to web service
-        $creditResponse = $cstReq->submit($gway->getCredentials(), $trace);
+        $creditResponse = $cstReq->submit($gway->getCredentials());
         $creditResponse->setMerchant($gway->getGatewayType());
 
         $vr = new TokenResponse($creditResponse, $idGuest, $idReg, $cstReq->getTokenId(), PaymentStatusCode::Paid);
@@ -107,7 +105,6 @@ class TokenTX {
         }
 
         $uS = Session::getInstance();
-        $trace = FALSE;
 
 
         if (strtolower($uS->mode) !== Mode::Live) {
@@ -117,7 +114,7 @@ class TokenTX {
         }
 
         // Call to web service
-        $creditResponse = $voidSale->submit($gway->getCredentials(), $trace);
+        $creditResponse = $voidSale->submit($gway->getCredentials());
         $creditResponse->setMerchant($gway->getGatewayType());
 
         $vr = new TokenResponse($creditResponse, $idGuest, $idReg, $voidSale->getTokenId(), PaymentStatusCode::VoidSale);
@@ -158,18 +155,16 @@ class TokenTX {
         }
 
         $uS = Session::getInstance();
-        $trace = FALSE;
 
 
         if (strtolower($uS->mode) !== Mode::Live) {
             $reverseSale->setOperatorID('test');
-            //$trace = TRUE;
         } else {
             $reverseSale->setOperatorID($uS->username);
         }
 
         // Call to web service
-        $creditResponse = $reverseSale->submit($gway->getCredentials(), $trace);
+        $creditResponse = $reverseSale->submit($gway->getCredentials());
         $creditResponse->setMerchant($gway->getGatewayType());
 
         $vr = new TokenResponse($creditResponse, $idGuest, $idReg, $reverseSale->getTokenId(), PaymentStatusCode::Reverse);
@@ -211,17 +206,15 @@ class TokenTX {
         }
 
         $uS = Session::getInstance();
-        $trace = FALSE;
 
         if (strtolower($uS->mode) !== Mode::Live) {
             $returnSale->setOperatorID('test');
-            //$trace = TRUE;
        } else {
             $returnSale->setOperatorID($uS->username);
         }
 
         // Call to web service
-        $creditResponse = $returnSale->submit($gway->getCredentials(), $trace);
+        $creditResponse = $returnSale->submit($gway->getCredentials());
         $creditResponse->setMerchant($gway->getGatewayType());
 
         $vr = new TokenResponse($creditResponse, $idGuest, $idReg, $returnSale->getTokenId(), PaymentStatusCode::Retrn);
@@ -263,15 +256,13 @@ class TokenTX {
         }
 
         $uS = Session::getInstance();
-        $trace = FALSE;
 
         if (strtolower($uS->mode) !== Mode::Live) {
             $returnVoid->setOperatorID('test');
-            //$trace = TRUE;
         }
 
         // Call to web service
-        $creditResponse = $returnVoid->submit($gway->getCredentials(), $trace);
+        $creditResponse = $returnVoid->submit($gway->getCredentials());
         $creditResponse->setMerchant($gway->getGatewayType());
 
         $vr = new TokenResponse($creditResponse, $idGuest, $idReg, $returnVoid->getTokenId(), PaymentStatusCode::VoidReturn);

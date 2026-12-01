@@ -21,6 +21,13 @@ class Session
     const SESSION_STARTED = TRUE;
     const SESSION_NOT_STARTED = FALSE;
 
+    // Session key that records which site the session belongs to
+    private const SITE_BINDING = 'hhkSiteBinding';
+
+    // Furthest ahead SESSION_GRACE_UNTIL can be, in seconds. Later values are ignored,
+    // so a typo can't leave the grace period open.
+    private const MAX_GRACE = 86400;
+
     // The state of the session
     private bool $sessionState = self::SESSION_NOT_STARTED;
 
@@ -71,9 +78,101 @@ class Session
             ini_set( 'session.cookie_httponly', 1 );
             session_name($this->getSessionName());
             $this->sessionState = session_start();
+
+            if ($this->sessionState === self::SESSION_STARTED) {
+                $this->bindToSite();
+            }
         }
 
         return $this->sessionState;
+    }
+
+    /**
+    *    Makes sure the open session was created by this site.
+    *
+    *    PHP looks up session data by ID only, not by cookie name. When sites share a
+    *    session.save_path, another site's session ID sent in this site's cookie would
+    *    otherwise bring that site's login and role with it.
+    *
+    *    A session that fails the check is left as it was and replaced with a new, empty one.
+    *
+    *    This has to run before Login::initHhkSession(), which replaces the session's
+    *    database details with this site's.
+    *
+    *    @return    void
+    **/
+    private function bindToSite(): void
+    {
+        $site = $this->getSiteBinding();
+
+        if ($_SESSION !== [] && $this->isFromThisSite($site) === false) {
+
+            // Close without saving, so the other site's session isn't changed.
+            session_abort();
+            $_SESSION = [];
+            $this->sessionState = self::SESSION_NOT_STARTED;
+
+            // Setting a new ID stops session_start() from using the one in the cookie.
+            $newId = session_create_id();
+
+            if ($newId === false || session_id($newId) === false || session_start() === false || $_SESSION !== []) {
+                throw new \RuntimeException('Unable to start a new session.');
+            }
+
+            $this->sessionState = self::SESSION_STARTED;
+        }
+
+        $_SESSION[self::SITE_BINDING] = $site;
+    }
+
+    /**
+    *    Checks that the open session, which isn't empty, was created by this site.
+    *
+    *    The site binding isn't enough by itself. A site still running code from before
+    *    the binding was added keeps it when someone logs in there, so a session can have
+    *    this site's binding and another site's login. Logging in always saves that site's
+    *    database details, so those have to match too.
+    *
+    *    @param    string    $site    This site's binding.
+    *    @return    bool
+    **/
+    private function isFromThisSite(string $site): bool
+    {
+        $binding = $_SESSION[self::SITE_BINDING] ?? null;
+        $dbUrl = $_SESSION['databaseURL'] ?? null;
+        $dbName = $_SESSION['databaseName'] ?? null;
+
+        $sameDb = $dbUrl === Env::get('DB_URL') && $dbName === Env::get('DB_SCHEMA');
+
+        if ($binding === null) {
+            // From before the binding was added
+            return $sameDb && $this->inGracePeriod();
+        }
+
+        // Database details aren't saved until initHhkSession(), which runs before login
+        $noDbYet = $dbUrl === null && $dbName === null && empty($_SESSION['logged']);
+
+        return $binding === $site && ($sameDb || $noDbYet);
+    }
+
+    /**
+    *    Whether sessions from before the site binding was added are still accepted.
+    *    SESSION_GRACE_UNTIL is a Unix timestamp in seconds. If it's missing, invalid,
+    *    in the past or too far ahead, they aren't.
+    *
+    *    @return    bool
+    **/
+    private function inGracePeriod(): bool
+    {
+        $until = Env::get('SESSION_GRACE_UNTIL');
+
+        if (ctype_digit($until) === false) {
+            return false;
+        }
+
+        $remaining = (int) $until - time();
+
+        return $remaining > 0 && $remaining <= self::MAX_GRACE;
     }
 
     /**
@@ -141,10 +240,12 @@ class Session
             $this->sessionState = !session_destroy();
 
         } else if (headers_sent() === FALSE) {
-            session_start();
-            $_SESSION = array();
-
-            session_destroy();
+            // Not session_start(): that would skip the site check, and could
+            // open and delete another site's session.
+            if ($this->startSession()) {
+                $_SESSION = array();
+                $this->sessionState = !session_destroy();
+            }
         }
 
         if ($delCookie && ini_get("session.use_cookies")) {
@@ -164,5 +265,15 @@ class Session
     private function getSessionName(): string
     {
         return strtoupper(Env::get('DB_SCHEMA')) . 'HHKSESSION';
+    }
+
+    /**
+     * Identifies this site by its database. Always read from .env, never from
+     * the session, since the session is what's being checked.
+     * @return string
+     */
+    private function getSiteBinding(): string
+    {
+        return hash('sha256', Env::get('DB_URL') . '|' . Env::get('DB_SCHEMA'));
     }
 }

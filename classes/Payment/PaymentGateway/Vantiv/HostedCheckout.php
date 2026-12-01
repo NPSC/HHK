@@ -39,11 +39,9 @@ class HostedCheckout {
 
         $uS = Session::getInstance();
         $dataArray = array();
-        $trace = FALSE;
 
         if (strtolower($uS->mode) !== Mode::Live) {
             $initCoRequest->setOperatorID('test');
-//            $trace = TRUE;
         } else {
             $initCoRequest->setOperatorID($uS->username);
         }
@@ -51,7 +49,7 @@ class HostedCheckout {
         /**
          * @var InitCkOutResponse
          */
-        $ciResponse = $initCoRequest->submit($gway->getCredentials(), $trace);
+        $ciResponse = $initCoRequest->submit($gway->getCredentials());
         $ciResponse->setMerchant($gway->getGatewayType());
 
         // Save raw transaction in the db.
@@ -104,12 +102,6 @@ class HostedCheckout {
 
         $uS = Session::getInstance();
 
-        $trace = FALSE;
-
-        if (strtolower($gway->getGatewayType()) == 'test') {
-            $trace = TRUE;
-        }
-
         // setup the verify request
         $verify = new VerifyCkOutRequest();
         $verify->setPaymentId($cidInfo['CardID']);
@@ -118,7 +110,7 @@ class HostedCheckout {
         /**
          * @var VerifyCkOutResponse
          */
-        $verifyResponse = $verify->submit($gway->getCredentials(), $trace);
+        $verifyResponse = $verify->submit($gway->getCredentials());
 
         $verifyResponse->setMerchant($gway->getGatewayType());
 
