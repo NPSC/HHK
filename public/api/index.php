@@ -46,7 +46,8 @@ $container->set("dbh", $dbh);
 $container->set("oAuthServer", $oAuthServer);
 AppFactory::setContainer($container);
 $app = AppFactory::create();
-$app->setBasePath('/api'); // Set the base path for the API
+// Base path is wherever this script is served from: /api on hostname sites, /<site>/api on path sites
+$app->setBasePath(rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/'));
 
 //add middleware
 $app->addRoutingMiddleware();
