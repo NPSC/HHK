@@ -11,7 +11,7 @@ namespace HHK\SysConst;
  */
 
 class CodeVersion {
-    const BUILD = '384';
+    const BUILD = '386';
     const VERSION = '3.29';
     const PATCH = '0';
     const GIT_Id = 'dev';

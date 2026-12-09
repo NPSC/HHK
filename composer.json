@@ -29,7 +29,7 @@
 		"ext-json": "*",
 		"ext-gd": "*",
 		"mk-j/php_xlsxwriter" :"~0.39",
-		"phpmailer/phpmailer" : "~6.1",
+		"phpmailer/phpmailer" : "~7.5",
 		"phelium/recaptcha" : "~1.0",
 		"chillerlan/php-qrcode" : "~4.3",
 		"onelogin/php-saml" : "~4.0",
