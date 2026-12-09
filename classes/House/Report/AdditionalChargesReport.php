@@ -40,6 +40,10 @@ class AdditionalChargesReport extends AbstractReport implements ReportInterface 
     protected string $discountLabel;
 
 
+    public static function getEmailReportTitle(): ?string {
+        return 'Additional Charges';
+    }
+
     public function __construct(\PDO $dbh, array $request = []){
         $uS = Session::getInstance();
         $this->addnlChargeLabel = (new Item($dbh, ItemId::AddnlCharge))->getDescription() . 's';
@@ -52,8 +56,8 @@ class AdditionalChargesReport extends AbstractReport implements ReportInterface 
         $this->demogs = Common::readGenLookupsPDO($dbh, 'Demographics');
         $this->additionalCharges = array_merge($this->formatGenLookup(Common::readGenLookupsPDO($dbh, 'Addnl_Charge'), $this->addnlChargeLabel), $this->formatGenLookup(Common::readGenLookupsPDO($dbh, 'House_Discount'), $this->discountLabel));
 
-        if (filter_has_var(INPUT_POST, 'selAdditionalCharges')) {
-            $this->selectedAdditionalCharges = filter_input(INPUT_POST, 'selAdditionalCharges', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_REQUIRE_ARRAY);
+        if (ReportInput::has('selAdditionalCharges')) {
+            $this->selectedAdditionalCharges = ReportInput::get('selAdditionalCharges', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_REQUIRE_ARRAY);
             if($this->selectedAdditionalCharges[0] == ""){
                 unset($this->selectedAdditionalCharges[0]);
             }
@@ -270,10 +274,14 @@ WHERE `i`.`Deleted` = 0 AND " . $whDates . $whBilling . $whDiags . $whCharges . 
 
     public function makeFilterMkup():void{
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-        $this->filterMkup .= (count($this->filter->billingAgents) > 0 ? $this->filter->billingAgentMarkup()->generateMarkup() : '');
-        $this->filterMkup .= (count($this->additionalCharges) > 0 ? $this->getAdditionalChargesMarkup()->generateMarkup() : '');
-        $this->filterMkup .= (count($this->filter->diagnoses) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return (count($this->filter->billingAgents) > 0 ? $this->filter->billingAgentMarkup()->generateMarkup() : '')
+            . (count($this->additionalCharges) > 0 ? $this->getAdditionalChargesMarkup()->generateMarkup() : '')
+            . (count($this->filter->diagnoses) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
     }
 
     public function makeFields():array{

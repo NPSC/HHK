@@ -288,17 +288,28 @@ class WebInit {
      * @return mixed
      */
     public function reloadSessionGuestLUs() {
+        return self::loadSessionGuestLookups($this->dbh);
+    }
+
+    /**
+     * Load the house system config categories and guest lookups into the session.  Static so code
+     * without a WebInit, such as a cron job, can load what house pages have.
+     *
+     * @param \PDO $dbh
+     * @return mixed the session's guestLookups
+     */
+    public static function loadSessionGuestLookups(\PDO $dbh) {
 
         // get session instance
         $uS = Session::getInstance();
 
-        SysConfig::getCategory($this->dbh, $uS, ["h", "ha", "hf", "c", "g", "p", "ga"], WebInit::SYS_CONFIG);
+        SysConfig::getCategory($dbh, $uS, ["h", "ha", "hf", "c", "g", "p", "ga"], WebInit::SYS_CONFIG);
 
         $query = "SELECT `Table_Name`, `Code`, `Description`, `Substitute` FROM `gen_lookups`
             WHERE `Table_Name` IN ('Patient_Rel_Type', 'Key_Deposit_Code', 'Room_Category', 'Static_Room_Rate', 'Room_Rate_Adjustment', 'Room_Type', 'Resource_Type', 'Resource_Status', 'Room_Status', 'Visit_Status')
             UNION SELECT `Category` AS `Table_Name`, `Code`, `Title` AS `Description`, `Other` AS `Substitute` FROM `lookups` WHERE `Use` = 'y'
             ORDER BY `Table_Name`, `Description`;";
-        $stmt = $this->dbh->prepare($query);
+        $stmt = $dbh->prepare($query);
         $stmt->execute();
 
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -310,7 +321,7 @@ class WebInit {
 
         //get hospitals with status
         $query = "SELECT `idHospital`, IF(`status`='r', CONCAT(`Title`, ' (Retired)'), `Title`) AS `Title`, `Type`, `Status`, `Reservation_Style`, `Stay_Style` FROM `hospital` WHERE `Status` IN ('a','r') ORDER BY `Status` ASC, `Title` ASC";
-        $stmt = $this->dbh->prepare($query);
+        $stmt = $dbh->prepare($query);
         $stmt->execute();
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 

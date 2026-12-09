@@ -326,6 +326,32 @@ $(document).on('change', "#numAddrCalc", function(){
 
     var jobWeekdays = new Array("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday");
     var cronLookups = [];
+
+    function escapeText(text) {
+        return $('<span>').text(text).html();
+    }
+
+    // Readable list of an Email Report job's stored filters ({selHospital: ['3'], ...}),
+    // labelled from the report's selector markup: the column header and the chosen options' text.
+    function describeReportFilters(report, filters) {
+        const $selectors = $('<div>').html(cronLookups.filterOpts && cronLookups.filterOpts[report] ? cronLookups.filterOpts[report].selectorsMkup : '');
+        let mkup = '';
+
+        $.each(filters, function (name, vals) {
+            vals = (Array.isArray(vals) ? vals : (typeof vals === 'object' && vals !== null ? Object.values(vals) : [vals]));
+            const $input = $selectors.find('[name="' + name + '"], [name="' + name + '[]"]').first();
+            const colIndex = $input.closest('td').index();
+            const title = $input.closest('table').find('thead tr').last().children().eq(colIndex).text() || name;
+            const labels = vals.map(function (v) {
+                const text = $input.find('option').filter(function () { return $(this).val() == v; }).first().text();
+                return escapeText(text || v);
+            });
+
+            mkup += escapeText(title) + ': ' + labels.join(', ') + '<br>';
+        });
+
+        return mkup;
+    }
     var dtCronCols = [
         {
             "targets": [0],
@@ -371,11 +397,22 @@ $(document).on('change', "#numAddrCalc", function(){
                             value = cronLookups.docs[value].Title;
                         } else if (key == "ResvStatus" && cronLookups.resvStatus[value] !== undefined) {
                             value = cronLookups.resvStatus[value][1];
-                        }else if (key == 'filterOpts' && cronLookups.filterOpts[data.report].data !== undefined){
+                        } else if (key == "dateRange" && cronLookups.dateRanges && cronLookups.dateRanges[value] !== undefined) {
+                            value = cronLookups.dateRanges[value][1];
+                        } else if (key == 'filters' && typeof value === 'object') {
+                            value = describeReportFilters(data.report, value);
+                        }else if (key == 'filterOpts' && cronLookups.filterOpts[data.report] && cronLookups.filterOpts[data.report].data !== undefined){
                             let filterOptValue = '';
                             $.each(value,(k,v)=>{
-                                if(cronLookups.filterOpts[data.report].data[k] !== undefined && v == "on"){
-                                    filterOptValue += cronLookups.filterOpts[data.report].data[k].title + "<br>";
+                                const opt = cronLookups.filterOpts[data.report].data[k];
+                                if(opt === undefined){
+                                    return;
+                                }
+                                if(opt.type == "radio" && opt.options && opt.options[v] !== undefined){
+                                    // radio groups store the chosen value
+                                    filterOptValue += escapeText(typeof opt.options[v] === 'object' ? opt.options[v].label : opt.options[v]) + "<br>";
+                                }else if(v == "on"){
+                                    filterOptValue += opt.title + "<br>";
                                 }
                             });
                             value = filterOptValue;
@@ -695,6 +732,17 @@ $(document).on('change', "#numAddrCalc", function(){
                         }else{
                             $row.find('.editParam[data-name=filterOpts]').empty();
                         }
+
+                        // the new report's filter selectors, at their defaults
+                        $row.find('.editParam[data-name=filters]').html(data.selectorsMkup || '');
+
+                        // date range only for reports with a "Dates" time period
+                        const $dateRangeRow = $row.find('tr.jobParamDateRange');
+                        if (data.supportsDateRange) {
+                            $dateRangeRow.show();
+                        } else {
+                            $dateRangeRow.hide().find('.editParam[data-name=dateRange]').val('');
+                        }
                     },
                     error: function (xhr, textStatus, errorThrown) {
                         flagAlertMessage("Cron error: " + errorThrown, true);
@@ -748,15 +796,41 @@ $(document).on('change', "#numAddrCalc", function(){
                     if($(this).is(':checked')){
                         filterOpts[filterOpt] = "on";
                     }
+                }else if($(this).attr("type") == "radio"){
+                    // radio groups store the chosen value under the group name
+                    if($(this).is(':checked')){
+                        filterOpts[$(this).attr('name')] = $(this).val();
+                    }
                 }else{
                     filterOpts[filterOpt] = $(this).val();
                 }
 
-                
+
             });
 
             if(!$.isEmptyObject(filterOpts)){
                 data.params["filterOpts"] = filterOpts;
+            }
+
+            //report filter selectors: name (without "[]") => value, or list of values for a multi-select
+            let filters = {};
+            row.find(".jobParams .editParam[data-name=filters]").find("select[name], input[name]").each(function () {
+                const name = $(this).attr('name').replace(/\[\]$/, '');
+                const val = $(this).val();
+
+                if (Array.isArray(val)) {
+                    if (val.length > 0) {
+                        filters[name] = val;
+                    }
+                } else if (val !== null && val !== undefined) {
+                    filters[name] = val;
+                }
+            });
+
+            if (!$.isEmptyObject(filters)) {
+                data.params["filters"] = filters;
+            } else {
+                delete data.params["filters"];
             }
 
             if (jobId != "") {

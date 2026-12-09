@@ -95,7 +95,19 @@ abstract class AbstractJob implements JobInterface
     {
         $tbl = new HTMLTable();
 
+        // Built with the job's stored filters, so its selectors show the saved selections
+        $reportObj = null;
+        if (isset($this->params['report']) && is_string($this->params['report']) && $this->params['report'] != "") {
+            $reportObj = EmailReportJob::makeReport(
+                $this->params['report'],
+                $this->dbh,
+                EmailReportJob::filterOptsRequest($this->params["filterOpts"] ?? []),
+                EmailReportJob::cleanFilterInput($this->params["filters"] ?? [])
+            );
+        }
+
         foreach ($this->paramTemplate as $name => $attrs) {
+            $trAttrs = [];
             $val = (isset($this->params[$name]) ? $this->params[$name] : "");
             $required = (isset($attrs['required']) && $attrs['required'] ? ["required" => "required"] : []);
             $multiple = (isset($attrs['multiple']) && $attrs['multiple'] ? ["multiple" => "multiple"] : []);
@@ -103,11 +115,6 @@ abstract class AbstractJob implements JobInterface
             //set default value
             if ($this->idJob == -1 && $val == "" && isset($attrs['defaultVal'])) {
                 $val = $attrs['defaultVal'];
-            }
-
-            $reportObj = null;
-            if (isset($this->params['report']) && is_string($this->params['report']) && $this->params['report'] != "") {
-                $reportObj = EmailReportJob::makeReport($this->params['report'], $this->dbh, (isset($this->params["filterOpts"]) && is_array($this->params["filterOpts"]) ? $this->params["filterOpts"] : []));
             }
 
             switch ($attrs['type']) {
@@ -137,10 +144,22 @@ abstract class AbstractJob implements JobInterface
                     }
 
                     break;
+                case "dateRange":
+                    // Only for reports with a "Dates" time period; Configure.js shows/hides the row when the report changes
+                    $input = HTMLSelector::generateMarkup(HTMLSelector::doOptionsMkup($attrs['values'], $val, FALSE), array("style" => "width: 100%", "class" => "editParam", "data-name" => $name, "data-curval" => $val));
+                    $trAttrs = ["class" => "jobParamDateRange"];
+                    if (!($reportObj instanceof ReportInterface && $reportObj->supportsDateRange())) {
+                        $trAttrs["style"] = "display:none;";
+                    }
+                    break;
+                case "reportFilters":
+                    // The report's own filter selectors; Configure.js collects their values on save
+                    $input = HTMLContainer::generateMarkup("div", ($reportObj instanceof ReportInterface ? $reportObj->makeSelectorsMkup() : ""), ["class" => "editParam hhk-flex hhk-flex-wrap", "data-name" => $name]);
+                    break;
                 default:
                     $input = "";
             }
-            $tbl->addBodyTr(HTMLTable::makeTd($attrs['label']) . HTMLTable::makeTd($input));
+            $tbl->addBodyTr(HTMLTable::makeTd($attrs['label']) . HTMLTable::makeTd($input), $trAttrs);
         }
         return $tbl->generateMarkup();
     }

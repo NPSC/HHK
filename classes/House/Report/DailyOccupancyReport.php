@@ -11,6 +11,10 @@ use HHK\HTMLControls\HTMLTable;
 class DailyOccupancyReport extends AbstractReport implements ReportInterface
 {
 
+    public static function getEmailReportTitle(): ?string {
+        return 'Daily Occupancy';
+    }
+
     public function __construct(\PDO $dbh, array $request = [])
     {
         $uS = Session::getInstance();
@@ -23,6 +27,11 @@ class DailyOccupancyReport extends AbstractReport implements ReportInterface
 
     public function makeFilterMkup(): void
     {
+    }
+
+    public function usesTimePeriod(): bool
+    {
+        return false;
     }
 
     public function makeSummaryMkup(): string

@@ -40,6 +40,11 @@ class VehiclesReport extends AbstractReport implements ReportInterface {
         //no filters
     }
 
+    public function usesTimePeriod(): bool
+    {
+        return false;
+    }
+
     public function makeSummaryMkup(): string
     {
 

@@ -394,7 +394,7 @@ try {
             break;
 
         case "getCronLookups":
-            $events = ["inputSets"=>[], "docs"=>[], "resvStatus"=>"", "filterOpts"=>[]];
+            $events = ["inputSets"=>[], "docs"=>[], "resvStatus"=>"", "filterOpts"=>[], "dateRanges"=>EmailReportJob::dateRangeOptions()];
 
             //input sets
             $query = "select `idFieldSet`, `Title` from `report_field_sets`";
@@ -423,7 +423,7 @@ try {
             foreach(array_keys(EmailReportJob::availableReports()) as $reportName){
                 $reportObj = EmailReportJob::makeReport($reportName, $dbh);
                 if ($reportObj !== null) {
-                    $events['filterOpts'][$reportName] = ["data"=>$reportObj->getFilterOpts(), "mkup"=>$reportObj->makeFilterOptsMkup()];
+                    $events['filterOpts'][$reportName] = ["data"=>$reportObj->getFilterOpts(), "mkup"=>$reportObj->makeFilterOptsMkup(), "selectorsMkup"=>$reportObj->makeSelectorsMkup()];
                 }
             }
 
@@ -450,7 +450,8 @@ try {
                 foreach($_REQUEST['params'] as $key=>$val){
                     if (is_array($val)){
                         foreach($val as $k=>$v){
-                            $params[$key][$k] = filter_var($v, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+                            // one more level for multi-select report filters (params[filters][selHospital][])
+                            $params[$key][$k] = (is_array($v) ? filter_var_array($v, FILTER_SANITIZE_FULL_SPECIAL_CHARS) : filter_var($v, FILTER_SANITIZE_FULL_SPECIAL_CHARS));
                         }
                     }else{
                         $params[$key] = filter_var($val, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
@@ -1042,6 +1043,7 @@ function updateCronJob(\PDO $dbh, $idJob, $title, $type, array $params, $interva
                     if(!empty($v)){
                         switch($paramTemplate[$k]['type']){
                             case 'select':
+                            case 'dateRange':
                                 if(count($paramTemplate[$k]['values']) > 0 && !array_key_exists($v, $paramTemplate[$k]['values'])){
                                     $errors[] = $v . " is not a valid option for " . $paramTemplate[$k]['label'];
                                 }

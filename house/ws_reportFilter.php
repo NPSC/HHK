@@ -73,7 +73,7 @@ try {
                 $filterOpts = $_REQUEST["filterOpts"];
             }
 
-            $reportObj = EmailReportJob::makeReport($report, $dbh, (is_array($filterOpts) ? $filterOpts : []));
+            $reportObj = EmailReportJob::makeReport($report, $dbh, EmailReportJob::filterOptsRequest($filterOpts));
 
             if ($reportObj === null) {
                 throw new ErrorException($report . " is not a valid report option");
@@ -82,7 +82,8 @@ try {
             $report = $reportObj->getInputSetReportName();
             $filterOptMkup = $reportObj->makeFilterOptsMkup();
             $fieldSets = ReportFieldSet::listFieldSets($dbh, $report, true);
-            $events = ["status"=>"success", "report"=>$report, "fieldSetOptMkup"=>HTMLSelector::doOptionsMkup($fieldSets, $selection, TRUE), 'filterOptMkup'=>$filterOptMkup];
+            $events = ["status"=>"success", "report"=>$report, "fieldSetOptMkup"=>HTMLSelector::doOptionsMkup($fieldSets, $selection, TRUE), 'filterOptMkup'=>$filterOptMkup,
+                'selectorsMkup'=>$reportObj->makeSelectorsMkup(), 'supportsDateRange'=>$reportObj->supportsDateRange()];
 
             break;
 

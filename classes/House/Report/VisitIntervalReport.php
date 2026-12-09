@@ -60,6 +60,10 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
     protected array $categories = [];
     protected array $rateTitles = [];
 
+    public static function getEmailReportTitle(): ?string {
+        return 'Visits';
+    }
+
     public function __construct(\PDO $dbh, array $request = [])
     {
         $uS = Session::getInstance();
@@ -287,13 +291,13 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
     public function makeFilterMkup():void {
 
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-
-        if (count($this->filter->getHospitals()) > 1) {
-            $this->filterMkup .= $this->filter->hospitalMarkup()->generateMarkup();
-        }
-
-        $this->filterMkup .= $this->filter->resourceGroupsMarkup()->generateMarkup();
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return (count($this->filter->getHospitals()) > 1 ? $this->filter->hospitalMarkup()->generateMarkup() : '')
+            . $this->filter->resourceGroupsMarkup()->generateMarkup();
     }
 
     protected function makeExtraButtonsMkup(): string {

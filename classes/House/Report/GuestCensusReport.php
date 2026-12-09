@@ -57,6 +57,10 @@ class GuestCensusReport extends AbstractReport implements ReportInterface {
     /** @var string[] visits whose paid nights couldn't be calculated, shown in the summary */
     private array $warnings = [];
 
+    public static function getEmailReportTitle(): ?string {
+        return 'Guest Census';
+    }
+
     public function __construct(\PDO $dbh, array $request = []){
         $uS = Session::getInstance();
 
