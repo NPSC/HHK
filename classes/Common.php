@@ -202,7 +202,8 @@ class Common {
             $where = "and `Use` = 'y'";
         }
 
-        $query = "SELECT `Code`, `Title`, `Use`, `Show`, `Type`, `Other` AS 'Icon' FROM `lookups` WHERE `Category` = :category $where ORDER BY `$orderBy`;";
+        // Order is the user's drag/drop order (all 0 until set), so the requested column still decides ties
+        $query = "SELECT `Code`, `Title`, `Use`, `Show`, `Type`, `Other` AS 'Icon', `Order` FROM `lookups` WHERE `Category` = :category $where ORDER BY `Order`, `$orderBy`;";
         $stmt = $dbh->prepare($query);
         $stmt->execute([':category' => $category]);
         $genArray = array();

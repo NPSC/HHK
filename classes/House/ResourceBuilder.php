@@ -4,7 +4,7 @@ namespace HHK\House;
 use HHK\Checklist;
 use HHK\Common;
 use HHK\House\Reservation\Reservation_1;
-use HHK\sec\{Session};
+use HHK\sec\{Session, WebInit};
 use HHK\SysConst\ChecklistType;
 use HHK\Tables\{EditRS, GenLookupsRS};
 use HHK\TableLog\HouseLog;
@@ -17,6 +17,7 @@ use HHK\Tables\LookupsRS;
 use HHK\Tables\House\{ResourceRS, RoomRS};
 use HHK\Tables\Name\{NameDemogRS, NameRS, Name_GuestRS};
 use HHK\Tables\Registration\{Hospital_StayRS, NoteRS};
+use HHK\Tables\Reservation\ReservationRS;
 
 
 /**
@@ -26,6 +27,11 @@ use HHK\Tables\Registration\{Hospital_StayRS, NoteRS};
  */
 class ResourceBuilder
 {
+
+    /**
+     * Reservation cancel codes the code itself sets (cancel, no show, turned away): they can't be deleted.
+     */
+    const BUILTIN_CANCEL_CODES = [ReservationStatus::Canceled, ReservationStatus::NoShow, ReservationStatus::TurnDown];
 
     /**
      * Seed an empty lookup list with a 'New Entry' row, for the Add buttons on the builder pages.
@@ -262,14 +268,14 @@ ORDER BY `t`.`List_Order`;");
         // "Replace With" options, built once.  Each row's dropdown is sent empty and filled from the hidden
         // template in the header when needed (rescBuilder.js) - a full copy per row was N x N options.
         $replaceOptions = $diags;
-        if ($type == GLTypeCodes::CA) {
-            // fix option group issue on additional charges
+        if ($type == GLTypeCodes::CA || $tableName == RESERV_STATUS_TABLE_NAME) {
+            // index 2 would make option groups (charge amount, cancel code Use flag)
             foreach ($replaceOptions as $k => $diag) {
                 unset($replaceOptions[$k][2]);
             }
         }
 
-        $hasReplaceCol = ($type != GlTypeCodes::m && $type != GlTypeCodes::U && $tableName != RESERV_STATUS_TABLE_NAME);
+        $hasReplaceCol = ($type != GlTypeCodes::m && $type != GlTypeCodes::U);
         $replaceTemplate = ($hasReplaceCol
             ? HTMLSelector::generateMarkup(HTMLSelector::doOptionsMkup($replaceOptions, ''), ['class' => 'hhk-replaceWithTemplate', 'style' => 'display:none;', 'disabled' => 'disabled'])
             : '');
@@ -277,7 +283,7 @@ ORDER BY `t`.`List_Order`;");
         $tbl = new HTMLTable();
 
         $hdrTr =
-        ($tableName != RESERV_STATUS_TABLE_NAME ? HTMLTable::makeTh('') : '')
+        HTMLTable::makeTh('')
              . HTMLTable::makeTh(count($diags) . ' Entries')
               . ($tableName == DIAGNOSIS_TABLE_NAME ? HTMLTable::makeTh('Category') : '')
                . ($type == GlTypeCodes::CA ? HTMLTable::makeTh('Amount') : '')
@@ -285,7 +291,8 @@ ORDER BY `t`.`List_Order`;");
                  . ((($type == GlTypeCodes::Demographics && !$isChecklist) || $tableName == "Calendar_Status_Colors") ? HTMLTable::makeTh('Font Color') . HTMLTable::makeTh('Background Color') : '')
                  . ($type == GlTypeCodes::Demographics ? HTMLTable::makeTh('Icon <a href="https://icons.getbootstrap.com/" target="_blank" class="ml-2" title="More Info"><i class="bi bi-info-circle-fill"></i></a>') : '')
                  . ($isChecklist ? HTMLTable::makeTh('Icon Color') . HTMLTable::makeTh('Required', ['title' => 'Unchecked required items show their icon on the calendar']) : '')
-                  . ($type == GlTypeCodes::U ? '' : ($type == GlTypeCodes::m || $tableName == RESERV_STATUS_TABLE_NAME ? HTMLTable::makeTh('Use') : HTMLTable::makeTh('Delete') . HTMLTable::makeTh('Replace With' . $replaceTemplate, ['class' => 'hhk-replaceWithCol', 'style' => 'display:none;'])));
+                  . ($tableName == RESERV_STATUS_TABLE_NAME ? HTMLTable::makeTh('Use') : '')
+                  . ($type == GlTypeCodes::U ? '' : ($type == GlTypeCodes::m ? HTMLTable::makeTh('Use') : HTMLTable::makeTh('Delete') . HTMLTable::makeTh('Replace With' . $replaceTemplate, ['class' => 'hhk-replaceWithCol', 'style' => 'display:none;'])));
 
         $tbl->addHeaderTr($hdrTr);
 
@@ -293,7 +300,27 @@ ORDER BY `t`.`List_Order`;");
 
             $cbDelMU = '';
 
-            if ($type == GlTypeCodes::m || ($tableName == RESERV_STATUS_TABLE_NAME && ($d['Type'] == ReservationStatusType::Cancelled))) {
+            if ($tableName == RESERV_STATUS_TABLE_NAME) {
+
+                // Use hides a cancel code without deleting it; built-in codes can't be deleted
+                $useAttrs = [
+                    'name' => 'cbDiagUse[' . $d[0] . ']',
+                    'type' => 'checkbox'
+                ];
+
+                if (strtolower($d['Use']) == 'y') {
+                    $useAttrs['checked'] = 'checked';
+                }
+
+                $cbDelMU = HTMLTable::makeTd(HTMLInput::generateMarkup('', $useAttrs))
+                    . HTMLTable::makeTd(in_array($d[0], self::BUILTIN_CANCEL_CODES) ? '' : HTMLInput::generateMarkup('', [
+                        'name' => 'cbDiagDel[' . $d[0] . ']',
+                        'type' => 'checkbox',
+                        'class' => 'hhkdiagdelcb',
+                        'data-did' => 'selDiagDel[' . $d[0] . ']'
+                    ]));
+
+            } else if ($type == GlTypeCodes::m) {
 
                 $ary = array(
                     'name' => 'cbDiagDel[' . $d[0] . ']',
@@ -307,7 +334,7 @@ ORDER BY `t`.`List_Order`;");
 
                 $cbDelMU = HTMLTable::makeTd(HTMLInput::generateMarkup('', $ary));
 
-            } else if (($type == GlTypeCodes::Demographics && $d[0] == 'z') || $tableName == RESERV_STATUS_TABLE_NAME) {
+            } else if ($type == GlTypeCodes::Demographics && $d[0] == 'z') {
 
                 $cbDelMU = HTMLTable::makeTd('');
             } else if ($type != GlTypeCodes::U) {
@@ -327,13 +354,12 @@ ORDER BY `t`.`List_Order`;");
                 $txtDiagAttrs["size"] = "30";
             }
             $tbl->addBodyTr(
-                ($tableName != RESERV_STATUS_TABLE_NAME ?
-                    HTMLTable::makeTd(
-                        HTMLContainer::generateMarkup("span", "", ["class" => "ui-icon ui-icon-arrowthick-2-n-s"]) .
-                        HTMLInput::generateMarkup($d[4], ["name" => 'txtDOrder[' . $d[0] . ']', "type" => "hidden"])
-                        ,
-                        ["class" => "sort-handle", "title" => "Drag to sort"]
-                    ) : '') .
+                HTMLTable::makeTd(
+                    HTMLContainer::generateMarkup("span", "", ["class" => "ui-icon ui-icon-arrowthick-2-n-s"]) .
+                    HTMLInput::generateMarkup(($tableName == RESERV_STATUS_TABLE_NAME ? $d['Order'] : $d[4]), ["name" => 'txtDOrder[' . $d[0] . ']', "type" => "hidden"])
+                    ,
+                    ["class" => "sort-handle", "title" => "Drag to sort"]
+                ) .
                 HTMLTable::makeTd(
                     HTMLInput::generateMarkup($d[1], $txtDiagAttrs)
                 ) .
@@ -372,17 +398,16 @@ ORDER BY `t`.`List_Order`;");
         }
 
         // New Entry Markup?
-        if ($type != GlTypeCodes::U && $type != GlTypeCodes::m && $tableName != RESERV_STATUS_TABLE_NAME) {
+        if ($type != GlTypeCodes::U && $type != GlTypeCodes::m) {
             // new entry row
 
-            $colspan = $type == GLTypeCodes::Demographics ? 5:2;
+            $colspan = ($type == GLTypeCodes::Demographics ? 5 : ($tableName == RESERV_STATUS_TABLE_NAME ? 3 : 2));
 
             $tbl->addBodyTr(
-                ($tableName != RESERV_STATUS_TABLE_NAME ?
-                    HTMLTable::makeTd(
-                        HTMLContainer::generateMarkup("span", "", array("class"=>"ui-icon ui-icon-arrowthick-2-n-s")) .
-                        HTMLInput::generateMarkup("", ["name"=>'txtDOrder[0]', "type"=>"hidden"])
-                        , ["class"=>"sort-handle", "title"=>"Drag to sort"]) : '')
+                HTMLTable::makeTd(
+                    HTMLContainer::generateMarkup("span", "", array("class"=>"ui-icon ui-icon-arrowthick-2-n-s")) .
+                    HTMLInput::generateMarkup("", ["name"=>'txtDOrder[0]', "type"=>"hidden"])
+                    , ["class"=>"sort-handle", "title"=>"Drag to sort"])
                 . HTMLTable::makeTd(HTMLInput::generateMarkup('', ['name' => 'txtDiag[0]']))
                 . ($tableName == DIAGNOSIS_TABLE_NAME && count($diagCats) > 0 ?
                     HTMLTable::makeTd(HTMLSelector::generateMarkup(HTMLSelector::doOptionsMkup($diagCats, ''), ['name' => 'selDiagCat[0]'])) : '')
@@ -542,6 +567,39 @@ ORDER BY `t`.`List_Order`;");
         if ($cmd == 'save') {
 
             $postLookups = (filter_has_var(INPUT_POST, "lookups")) ? json_decode(filter_input(INPUT_POST, "lookups", FILTER_UNSAFE_RAW), true) : [];
+
+            // Reservation cancel codes live in the lookups table, not gen_lookups
+            if (isset($postLookups['selmisc'])) {
+
+                if (isset($postLookups['txtDiag'][0]) && $postLookups['txtDiag'][0] != '') {
+                    $newOrder = (isset($postLookups['txtDOrder'][0]) && $postLookups['txtDOrder'][0] !== '' ? intval($postLookups['txtDOrder'][0]) : null);
+                    static::addCancelCode($dbh, $postLookups['selmisc'], filter_var($postLookups['txtDiag'][0], FILTER_SANITIZE_FULL_SPECIAL_CHARS), $newOrder);
+                }
+
+                unset($postLookups['txtDiag'][0], $postLookups['txtDOrder'][0]);
+
+                $miscMessages = static::replaceLookups(
+                    $dbh,
+                    $postLookups['selmisc'],
+                    (isset($postLookups['txtDiag']) ? $postLookups['txtDiag'] : []),
+                    (isset($postLookups['cbDiagUse']) ? $postLookups['cbDiagUse'] : []),
+                    (isset($postLookups['txtDOrder']) ? $postLookups['txtDOrder'] : []),
+                    (isset($postLookups['cbDiagDel']) ? $postLookups['cbDiagDel'] : []),
+                    (isset($postLookups['selDiagDel']) ? $postLookups['selDiagDel'] : [])
+                );
+
+                // This user's session caches the statuses (Reservation_1::setStatus checks it), so reload it
+                WebInit::loadSessionGuestLookups($dbh);
+
+                $tbl = self::getSelections($dbh, RESERV_STATUS_TABLE_NAME, $postLookups['selmisc'], $labels);
+
+                foreach ($miscMessages as $m) {
+                    echo HTMLContainer::generateMarkup('p', $m, ['class' => 'ui-state-error ui-corner-all', 'style' => 'padding:3px; margin:3px 0;']);
+                }
+
+                echo $tbl->generateMarkup(array("class" => "sortable"));
+                exit();
+            }
 
             // Check for a new entry
             if (isset($postLookups['txtDiag'][0]) && $postLookups['txtDiag'][0] != '') {
@@ -834,8 +892,6 @@ ORDER BY `t`.`List_Order`;");
 
                     }
                 }
-            } else if (isset($postLookups['selmisc'])) {
-                static::replaceLookups($dbh, $postLookups['selmisc'], $codeArray, (isset($postLookups['cbDiagDel']) ? $postLookups['cbDiagDel'] : array()));
             } else {
                 static::replaceGenLk($dbh, $tableName, $codeArray, $amounts, $attributes, $orderNums, (isset($postLookups['cbDiagDel']) ? $postLookups['cbDiagDel'] : NULL), $rep, (isset($postLookups['cbDiagDel']) ? ($postLookups['selDiagDel'] ?? array()) : array()));
             }
@@ -855,11 +911,7 @@ ORDER BY `t`.`List_Order`;");
 
 
         // Generate selectors.
-        if (isset($postLookups['selmisc'])) {
-            $tbl = self::getSelections($dbh, RESERV_STATUS_TABLE_NAME, $postLookups['selmisc'], $labels);
-        } else {
-            $tbl = self::getSelections($dbh, $tableName, $type, $labels);
-        }
+        $tbl = self::getSelections($dbh, $tableName, $type, $labels);
 
         echo ($tbl->generateMarkup(array("class"=>"sortable")));
         exit();
@@ -1027,66 +1079,178 @@ ORDER BY `t`.`List_Order`;");
         return $rowsAffected;
     }
 
-    public static function replaceLookups(\PDO $dbh, $category, array|bool|null $title, array $use)
+    /**
+     * Add a reservation cancel code (lookups Category 'ReservStatus', Type cancelled).
+     * Codes are c + the next number after the highest existing cN code; reservation.Status is VARCHAR(5).
+     * Does nothing if a status with the same title already exists.
+     *
+     * @param \PDO $dbh
+     * @param string $category lookups Category, must be 'ReservStatus'
+     * @param string $title
+     * @param int|null $order list position; null puts it at the end
+     * @return string the new code, or '' if none was added
+     */
+    public static function addCancelCode(\PDO $dbh, $category, $title, ?int $order = null): string
+    {
+        $title = trim((string) $title);
+
+        if ($category != 'ReservStatus' || $title == '') {
+            return '';
+        }
+
+        $statuses = Common::readLookups($dbh, $category, 'Code', true);
+        $maxNum = 0;
+        $maxOrder = 0;
+
+        foreach ($statuses as $s) {
+
+            if (strtolower($s['Title']) == strtolower($title)) {
+                return '';
+            }
+
+            if (preg_match('/^c(\d+)$/', $s['Code'], $m)) {
+                $maxNum = max($maxNum, intval($m[1]));
+            }
+
+            $maxOrder = max($maxOrder, intval($s['Order']));
+        }
+
+        $newCode = 'c' . ($maxNum + 1);
+
+        if (strlen($newCode) > 5) {
+            return '';
+        }
+
+        $lookRs = new LookupsRS();
+        $lookRs->Category->setNewVal($category);
+        $lookRs->Code->setNewVal($newCode);
+        $lookRs->Title->setNewVal($title);
+        $lookRs->Use->setNewVal('y');
+        $lookRs->Show->setNewVal('y');
+        $lookRs->Type->setNewVal(ReservationStatusType::Cancelled);
+        $lookRs->Other->setNewVal('ui-icon-cancel');
+        $lookRs->Order->setNewVal($order ?? $maxOrder + 1);
+
+        EditRS::insert($dbh, $lookRs);
+
+        $uS = Session::getInstance();
+        HouseLog::logGenLookups($dbh, $category, $newCode, HouseLog::getInsertText($lookRs), 'insert', $uS->username);
+
+        return $newCode;
+    }
+
+    /**
+     * Save the reservation cancel code list: titles, Use, drag/drop order and deletes.
+     * A deleted code that reservations still have is replaced on them by the chosen Replace With cancel code;
+     * with no valid choice the code is kept and a message says why.  Built-in codes can't be deleted.
+     *
+     * @param \PDO $dbh
+     * @param string $category lookups Category, must be 'ReservStatus'
+     * @param array $title code => title
+     * @param array $use code => checked
+     * @param array $order code => list position
+     * @param array $del code => checked
+     * @param array $replaceWith code => replacement code
+     * @return string[] messages for the user
+     */
+    public static function replaceLookups(\PDO $dbh, $category, array $title, array $use, array $order = [], array $del = [], array $replaceWith = []): array
     {
         $uS = Session::getInstance();
-        $rowsAffected = 0;
+        $messages = [];
 
-        if (is_array($title)) {
+        if ($category != 'ReservStatus') {
+            return $messages;
+        }
 
-            $reserveStatuses = Common::readLookups($dbh, "ReservStatus", "Code", true);
+        $reserveStatuses = Common::readLookups($dbh, $category, "Code", true);
 
-            foreach ($title as $k => $r) {
+        // codes really being deleted - a replacement can't be one of these
+        $deleting = [];
+        foreach (array_keys($del) as $c) {
+            if (Reservation_1::isRemovedStatus($c, $reserveStatuses) && !in_array($c, self::BUILTIN_CANCEL_CODES)) {
+                $deleting[$c] = TRUE;
+            }
+        }
 
-                $code = trim(filter_var($k, FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+        foreach ($title as $k => $r) {
 
-                if ($code == '') {
-                    continue;
+            $code = trim(filter_var($k, FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+
+            // only cancel codes are edited here
+            if ($code == '' || Reservation_1::isRemovedStatus($code, $reserveStatuses) === FALSE) {
+                continue;
+            }
+
+            $lookRs = new LookupsRS();
+            $lookRs->Category->setStoredVal($category);
+            $lookRs->Code->setStoredVal($code);
+
+            $rows = EditRS::select($dbh, $lookRs, array(
+                $lookRs->Category,
+                $lookRs->Code
+            ));
+
+            if (count($rows) != 1) {
+                continue;
+            }
+
+            EditRS::loadRow($rows[0], $lookRs);
+
+            if (isset($deleting[$code])) {
+
+                $stmt = $dbh->prepare("SELECT COUNT(*) FROM `reservation` WHERE `Status` = :code;");
+                $stmt->execute([':code' => $code]);
+                $inUse = intval($stmt->fetchColumn());
+
+                if ($inUse > 0) {
+
+                    $newCode = trim((string) ($replaceWith[$code] ?? ''));
+
+                    if ($newCode == '' || $newCode == $code || isset($deleting[$newCode]) || Reservation_1::isRemovedStatus($newCode, $reserveStatuses) === FALSE) {
+                        $messages[] = '"' . $lookRs->Title->getStoredVal() . '" is on ' . $inUse . ' reservation' . ($inUse == 1 ? '' : 's') . '. Choose another cancel code to Replace With before deleting it.';
+                        continue;
+                    }
+
+                    EditRS::replaceValue($dbh, new ReservationRS(), 'Status', $code, $newCode);
                 }
 
-                $lookRs = new LookupsRS();
-                $lookRs->Category->setStoredVal($category);
-                $lookRs->Code->setStoredVal($code);
-
-                $rates = EditRS::select($dbh, $lookRs, array(
+                EditRS::delete($dbh, $lookRs, array(
                     $lookRs->Category,
                     $lookRs->Code
                 ));
 
-                if (count($rates) == 1) {
+                HouseLog::logGenLookups($dbh, $category, $code, HouseLog::getDeleteText($lookRs, $category . $code), 'delete', $uS->username);
+                continue;
+            }
 
-                    EditRS::loadRow($rates[0], $lookRs);
+            if (isset($use[$code])) {
+                // activate
+                $lookRs->Use->setNewVal("y");
+                $lookRs->Show->setNewVal("y");
+            } else if ($code != ReservationStatus::Canceled) {  // Make sure at least one code is available
+                $lookRs->Use->setNewVal("n");
+                $lookRs->Show->setNewVal("n");
+            }
 
-                    if (Reservation_1::isRemovedStatus($code, $reserveStatuses)) {
-                        if (isset($use[$code])) {
-                            // activate
-                            $lookRs->Use->setNewVal("y");
-                            $lookRs->Show->setNewVal("y");
-                        } else if ($code != ReservationStatus::Canceled) {  // Make sure at least one code is available
-                            $lookRs->Use->setNewVal("n");
-                            $lookRs->Show->setNewVal("n");
-                        }
-                    }
+            if ($r != '') {
+                $lookRs->Title->setNewVal(filter_var($r, FILTER_SANITIZE_FULL_SPECIAL_CHARS));
+            }
 
-                    // update
-                    if (isset($title[$code]) && $title[$code] != '') {
-                        $lookRs->Title->setNewVal(filter_var($title[$code], FILTER_SANITIZE_FULL_SPECIAL_CHARS));
-                    }
+            if (isset($order[$code]) && $order[$code] !== '') {
+                $lookRs->Order->setNewVal(intval(filter_var($order[$code], FILTER_SANITIZE_NUMBER_INT), 10));
+            }
 
-                    $ctr = EditRS::update($dbh, $lookRs, array(
-                        $lookRs->Category,
-                        $lookRs->Code
-                    ));
+            $ctr = EditRS::update($dbh, $lookRs, array(
+                $lookRs->Category,
+                $lookRs->Code
+            ));
 
-                    if ($ctr > 0) {
-                        $logText = HouseLog::getUpdateText($lookRs);
-                        HouseLog::logGenLookups($dbh, $category, $code, $logText, 'update', $uS->username);
-                    }
-                }
+            if ($ctr > 0) {
+                HouseLog::logGenLookups($dbh, $category, $code, HouseLog::getUpdateText($lookRs), 'update', $uS->username);
             }
         }
 
-        return $rowsAffected;
+        return $messages;
     }
 
 }
