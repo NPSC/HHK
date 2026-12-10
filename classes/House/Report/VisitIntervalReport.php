@@ -132,6 +132,7 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
 
         $fields[] = [$pgTitles, $pgFields, '', '', 's', '', []];
 
+        $fields[] = ['Additional ' . $labels->getString('MemberType', 'visitor', 'Guest') . 's', 'Additional_Guests', '', '', 's', '', []];
 
         $fields[] = [$labels->getString('MemberType', 'patient', 'Patient'), 'idPatient', 'checked', '', 's', '', []];
         $fields[] = [$labels->getString('MemberType', 'patient', 'Patient') . ' Phone', 'pa_phone', '', '', 's', '', []];
@@ -472,7 +473,13 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
     IFNULL(`nph`.`Phone_Num`,'') as 'pg_phone',
     IFNULL(`ne`.`Email`,'') as 'pg_email',
     IFNULL(`npp`.`Phone_Num`,'') as 'pa_phone',
-    IFNULL(`npe`.`Email`,'') as 'pa_email'
+    IFNULL(`npe`.`Email`,'') as 'pa_email',
+    ifnull((select group_concat(concat_ws(' ', nullif(ag.Name_First, ''), nullif(ag.Name_Last, '')), ifnull(concat(' (', agr.Description, ')'), '') order by ag.Name_Last, ag.Name_First separator ', ')
+        from name ag
+            left join name_guest agng on ag.idName = agng.idName and agng.idPsg = hs.idPsg
+            left join gen_lookups agr on agr.`Table_Name` = 'Patient_Rel_Type' and agr.`Code` = agng.Relationship_Code
+        where ag.idName in (select s.idName from stays s where s.idVisit = v.idVisit and s.`Status` not in ('p', 'c') and s.idName != v.idPrimaryGuest)),
+            '') as `Additional_Guests`
 
 from
     visit v
