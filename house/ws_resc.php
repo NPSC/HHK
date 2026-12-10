@@ -575,9 +575,27 @@ try {
                 $stat = filter_var($_REQUEST["stat"], FILTER_SANITIZE_FULL_SPECIAL_CHARS);
             }
 
+            $cleanDate = '';
+            if (isset($_REQUEST["cleanDate"])) {
+                $cleanDate = filter_var($_REQUEST["cleanDate"], FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+            }
+
             $room = new Room($dbh, $id);
 
-            if ($room->setCleanStatus($stat) === FALSE) {
+            // A clean recorded late may carry the day it actually happened.
+            if ($stat == RoomState::Clean && $cleanDate != '') {
+                try {
+                    $cleanDate = $room->validateCleanDate($dbh, $cleanDate);
+                } catch (ValidationException $ex) {
+                    $events['msg'] = $ex->getMessage();
+                    $events['status'] = "error";
+                    break;
+                }
+            } else {
+                $cleanDate = '';
+            }
+
+            if ($room->setCleanStatus($stat, $cleanDate) === FALSE) {
                 $events['msg'] = 'Room Cleaning State change FAILED.';
                 $events['status'] = "error";
             } else {

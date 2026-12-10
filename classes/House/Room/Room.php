@@ -2,12 +2,13 @@
 
 namespace HHK\House\Room;
 
-use HHK\SysConst\{RoomState, RoomType};
+use HHK\SysConst\{RoomState, RoomType, VisitStatus};
 use HHK\TableLog\RoomLog;
 use HHK\Tables\EditRS;
 use HHK\Tables\House\RoomRS;
 use HHK\sec\Session;
 use HHK\Exception\RuntimeException;
+use HHK\Exception\ValidationException;
 
 /**
  * Room.php
@@ -298,11 +299,118 @@ class Room {
     }
 
     /**
+     * Checks a date entered for a clean recorded late, and returns the datetime to store in Last_Cleaned.
+     *
+     * The day may not be in the future, nor before the earliest date from earliestCleanDate().
+     *
+     * @param \PDO $dbh
+     * @param string $date Any date strtotime() reads; only the day is used.
+     * @throws ValidationException
+     * @return string 'Y-m-d H:i:s': now when the day is today, otherwise noon that day (or the earliest moment, if later).
+     */
+    public function validateCleanDate(\PDO $dbh, string $date): string {
+
+        $ts = ($date === '' ? false : strtotime($date));
+
+        if ($ts === false) {
+            throw new ValidationException('The clean date is not valid.');
+        }
+
+        $cleanDT = (new \DateTime())->setTimestamp($ts)->setTime(0, 0, 0);
+        $today = new \DateTime('today');
+
+        if ($cleanDT > $today) {
+            throw new ValidationException('The clean date cannot be in the future.');
+        }
+
+        if ($cleanDT == $today) {
+            return date('Y-m-d H:i:s');
+        }
+
+        $vacated = self::loadLastVacated($dbh, $this->getIdRoom());
+        $earliest = self::earliestCleanDate($vacated[$this->getIdRoom()] ?? '', $this->roomRS->Last_Cleaned->getStoredVal() ?? '');
+
+        $stored = (clone $cleanDT)->setTime(12, 0, 0);
+
+        if (!is_null($earliest)) {
+
+            if ($cleanDT < (clone $earliest['date'])->setTime(0, 0, 0)) {
+                throw new ValidationException('The clean date for room ' . $this->getTitle() . ' cannot be before ' . $earliest['date']->format('M j, Y') . ' (' . $earliest['reason'] . ').');
+            }
+
+            if ($stored < $earliest['date']) {
+                $stored = $earliest['date'];
+            }
+        }
+
+        return $stored->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * When guests last left each room: the latest end of a visit span there that ended by
+     * checkout or by the guests changing rooms. Span_End holds the actual departure, so a
+     * checkout entered late still counts from when the guests left. Rate-change spans are
+     * left out (the guests stayed), and so is manual Set Dirty, since a room may be marked
+     * dirty after it was cleaned, or when it already was dirty.
+     *
+     * @param \PDO $dbh
+     * @param int $idRoom One room, or 0 for every room.
+     * @return array<int, string> idRoom => datetime
+     */
+    public static function loadLastVacated(\PDO $dbh, int $idRoom = 0): array {
+
+        $params = [':checkedOut' => VisitStatus::CheckedOut, ':newSpan' => VisitStatus::NewSpan];
+        $roomClause = '';
+
+        if ($idRoom > 0) {
+            $roomClause = ' AND `rr`.`idRoom` = :idRoom';
+            $params[':idRoom'] = $idRoom;
+        }
+
+        $stmt = $dbh->prepare("SELECT `rr`.`idRoom`, MAX(`v`.`Span_End`)
+FROM `visit` `v`
+    JOIN `resource_room` `rr` ON `v`.`idResource` = `rr`.`idResource`
+WHERE `v`.`Status` IN (:checkedOut, :newSpan) AND `v`.`Span_End` IS NOT NULL" . $roomClause . "
+GROUP BY `rr`.`idRoom`");
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(\PDO::FETCH_KEY_PAIR);
+    }
+
+    /**
+     * The earliest moment a clean being recorded now could have happened: the later of when
+     * guests last left the room (see loadLastVacated) and when it was last cleaned.
+     *
+     * @param string $lastVacated
+     * @param string $lastCleaned
+     * @return array{date: \DateTime, reason: string}|null reason is 'guests left' or 'last cleaned'; NULL when neither is known.
+     */
+    public static function earliestCleanDate(string $lastVacated, string $lastCleaned): ?array {
+
+        $earliest = NULL;
+
+        if ($lastVacated != '') {
+            $earliest = ['date' => new \DateTime($lastVacated), 'reason' => 'guests left'];
+        }
+
+        if ($lastCleaned != '') {
+            $lastCleanedDT = new \DateTime($lastCleaned);
+
+            if (is_null($earliest) || $lastCleanedDT > $earliest['date']) {
+                $earliest = ['date' => $lastCleanedDT, 'reason' => 'last cleaned'];
+            }
+        }
+
+        return $earliest;
+    }
+
+    /**
      * Summary of setCleanStatus
      * @param string $stat
+     * @param string $cleanDate Last_Cleaned value when $stat is Clean, from validateCleanDate(); empty means now.
      * @return mixed
      */
-    public function setCleanStatus($stat) {
+    public function setCleanStatus($stat, string $cleanDate = '') {
 
         $uS = Session::getInstance();
         $response = TRUE;
@@ -314,7 +422,7 @@ class Room {
                 break;
 
             case RoomState::Clean:
-                $response = $this->putClean();
+                $response = $this->putClean($cleanDate);
                 break;
 
             case RoomState::Ready:

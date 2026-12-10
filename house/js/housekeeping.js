@@ -344,7 +344,21 @@ $(document).ready(function () {
         $("#roomDetailsDialog").dialog("open");
     });
 
-    window.housekeeping.setRoomStatus = function(idResc, status, srcTbl){
+    window.housekeeping.setRoomStatus = function(idResc, status, srcTbl, cleanDate){
+        let params = {
+            cmd: "saveRmCleanCode",
+            idr: idResc,
+            stat: status
+        };
+
+        if (cleanDate) {
+            params.cleanDate = cleanDate;
+        }
+
+        let stopLoading = function(){
+            srcTbl.find("td.hhk-loading").removeClass("hhk-loading");
+        };
+
         try{
             fetch('ws_resc.php',{
                 method: "POST",
@@ -352,11 +366,7 @@ $(document).ready(function () {
                     "Content-Type": "application/x-www-form-urlencoded",
                     "Accept": "application/json"
                 },
-                body: new URLSearchParams({
-                    cmd: "saveRmCleanCode",
-                    idr: idResc,
-                    stat: status
-                })
+                body: new URLSearchParams(params)
             })
             .then((resp)=>{
                 if(resp.ok){
@@ -370,13 +380,18 @@ $(document).ready(function () {
                 if(data.status == "success"){
                     srcTbl.DataTable().ajax.reload();
                 }else if(data.status == "error"){
+                    stopLoading();
                     flagAlertMessage(data.msg, 'error');
                 }else if(data.gotopage){
                     window.open(data.gotopage, '_self');
+                }else if(data.error){
+                    stopLoading();
+                    flagAlertMessage(data.error, 'error');
                 }
 
             })
             .catch((reason)=>{
+                stopLoading();
                 flagAlertMessage(reason, "error");
             })
 
@@ -385,12 +400,97 @@ $(document).ready(function () {
         }
     };
 
+    window.housekeeping.closeCleanDatePopover = function(){
+        $("#cleanDateInput").datepicker("destroy");
+        $("#cleanDatePopover").remove();
+        $(document).off(".cleanDatePopover");
+    };
+
+    // Set Clean asks which day the room was cleaned (default today), for cleans recorded late.
+    window.housekeeping.openCleanDatePopover = function($btn){
+        housekeeping.closeCleanDatePopover();
+
+        let $pop = $('<div id="cleanDatePopover" class="ui-widget ui-widget-content ui-corner-all" role="dialog" aria-label="Date cleaned"></div>')
+            .css({position: "absolute", zIndex: 1000, padding: "0.75em", boxShadow: "0 2px 8px rgba(0,0,0,0.3)"});
+        let $date = $('<input type="text" id="cleanDateInput" autocomplete="off">').css("margin-left", "0.5em");
+        let $confirm = $('<button type="button" class="ui-button ui-corner-all">' + $btn.text() + '</button>');
+        let $cancel = $('<button type="button" class="ui-button ui-corner-all">Cancel</button>');
+
+        // Earliest day the room could have been cleaned, and why ('guests left' or 'last cleaned'), from the server.
+        let minDate = $btn.data("mindate") ? moment($btn.data("mindate"), "YYYY-MM-DD") : null;
+        let minText = minDate ? minDate.format("MMM D, YYYY") + ($btn.data("minreason") ? " (" + $btn.data("minreason") + ")" : "") : "";
+
+        $pop.append(
+            $('<label for="cleanDateInput">Date cleaned</label>'),
+            $date,
+            (minDate ? $('<div class="mt-1" style="font-size: 0.9em;"></div>').text("Earliest: " + minText) : null),
+            $('<div class="mt-2" style="text-align: right;"></div>').append($cancel, $confirm)
+        );
+        $("body").append($pop);
+
+        let offset = $btn.offset();
+        $pop.css({top: offset.top + $btn.outerHeight() + 4, left: offset.left});
+
+        $date.datepicker({
+            yearRange: startYear + ':+00',
+            changeMonth: true,
+            changeYear: true,
+            autoSize: true,
+            numberOfMonths: 1,
+            minDate: minDate ? minDate.toDate() : null,
+            maxDate: 0,
+            dateFormat: 'M d, yy'
+        }).datepicker("setDate", new Date());
+
+        $confirm.on("click", function(){
+            let picked = $date.datepicker("getDate");
+            if (!picked || moment(picked).isAfter(moment(), "day")) {
+                flagAlertMessage("Choose a date on or before today.", "error");
+                return;
+            }
+            if (minDate && moment(picked).isBefore(minDate, "day")) {
+                flagAlertMessage("Choose a date on or after " + minText + ".", "error");
+                return;
+            }
+            let cleanDate = moment(picked).format("YYYY-MM-DD");
+            housekeeping.closeCleanDatePopover();
+            $btn.parents("td").addClass("hhk-loading");
+            housekeeping.setRoomStatus($btn.data("idroom"), $btn.data("setstatus"), $btn.parents("table"), cleanDate);
+        });
+
+        $cancel.on("click", housekeeping.closeCleanDatePopover);
+
+        $date.on("keydown", function(e){
+            if (e.key === "Enter") {
+                e.preventDefault();
+                $confirm.trigger("click");
+            }
+        });
+
+        // Escape in the date field only closes its calendar; clicks in the calendar (appended to body) stay open.
+        $(document).on("keydown.cleanDatePopover", function(e){
+            if (e.key === "Escape" && e.target !== $date[0]) {
+                housekeeping.closeCleanDatePopover();
+            }
+        }).on("mousedown.cleanDatePopover", function(e){
+            if ($(e.target).closest("#cleanDatePopover, #ui-datepicker-div, .ui-datepicker-header").length === 0) {
+                housekeeping.closeCleanDatePopover();
+            }
+        });
+
+        $confirm.trigger("focus");
+    };
+
     $(document).on('click', ".setRoomStat", function(e){
-        $(e.target).parents("td").addClass("hhk-loading");
-        let idResc = $(e.target).data("idroom");
-        let status = $(e.target).data('setstatus');
-        let srcTbl = $(e.target).parents("table");
-        housekeeping.setRoomStatus(idResc, status, srcTbl);
+        let $btn = $(e.currentTarget);
+
+        if ($btn.data("askdate")) {
+            housekeeping.openCleanDatePopover($btn);
+            return;
+        }
+
+        $btn.parents("td").addClass("hhk-loading");
+        housekeeping.setRoomStatus($btn.data("idroom"), $btn.data('setstatus'), $btn.parents("table"));
     });
 
     $('#mainTabs').tabs({
