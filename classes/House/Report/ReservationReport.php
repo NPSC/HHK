@@ -156,6 +156,9 @@ class ReservationReport extends AbstractReport implements ReportInterface {
     (DATEDIFF(ifnull(r.Actual_Departure, r.Expected_Departure), ifnull(r.Actual_Arrival, r.Expected_Arrival))+1) as `Days`,
     ifnull(n.Name_Last, '') as Name_Last,
     ifnull(n.Name_First, '') as Name_First,
+    ifnull(n.Name_Middle, '') as Name_Middle,
+    ifnull(gpre.`Description`, '') as Name_Prefix,
+    ifnull(gsuf.`Description`, '') as Name_Suffix,
     ifnull(n.BirthDate, '') as BirthDate,
     re.Title as `Room`,
     re.`Type`,
@@ -190,6 +193,10 @@ from
     resource re ON re.idResource = r.idResource
         left join
     name n ON rg.idGuest = n.idName
+        left join
+    gen_lookups gpre ON gpre.`Table_Name` = 'Name_Prefix' and gpre.`Code` = n.Name_Prefix
+        left join
+    gen_lookups gsuf ON gsuf.`Table_Name` = 'Name_Suffix' and gsuf.`Code` = n.Name_Suffix
         left join
     name_address na ON n.idName = na.idName and n.Preferred_Mail_Address = na.Purpose
         left join
@@ -301,8 +308,12 @@ where s.Key = 'AcceptResvPaymt' AND " . $whDates . $whHosp . $whAssoc . $whStatu
         $fields[] = array($labels->getString('MemberType', 'patient', 'Patient') . " First", 'Name_First_Patient', '', '', 'string', '20');
         $fields[] = array($labels->getString('MemberType', 'patient', 'Patient') . " Last", 'Name_Last_Patient', '', '', 'string', '20');
 
+        $fields[] = array("Primary " . $labels->getString('MemberType', 'visitor', 'Guest') . " Id", 'idGuest', '', '', 'string', '10');
+        $fields[] = array("Primary " . $labels->getString('MemberType', 'visitor', 'Guest') . " Prefix", 'Name_Prefix', '', '', 'string', '15');
         $fields[] = array("Primary " . $labels->getString('MemberType', 'visitor', 'Guest') . " First", 'Name_First', 'checked', '', 'string', '20');
+        $fields[] = array("Primary " . $labels->getString('MemberType', 'visitor', 'Guest') . " Middle", 'Name_Middle', '', '', 'string', '20');
         $fields[] = array("Primary " . $labels->getString('MemberType', 'visitor', 'Guest') . " Last", 'Name_Last', 'checked', '', 'string', '20');
+        $fields[] = array("Primary " . $labels->getString('MemberType', 'visitor', 'Guest') . " Suffix", 'Name_Suffix', '', '', 'string', '15');
 
         // Address.
         $pFields = array('gAddr', 'gCity');
