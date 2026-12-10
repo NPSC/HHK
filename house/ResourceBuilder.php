@@ -2240,16 +2240,15 @@ $tbl = ResourceBuilder::getSelections($dbh, 'Demographics', 'm', $labels);
 $demoSelections = $tbl->generateMarkup(["class" => "sortable"]);
 
 // Demographics category selectors
-$stmt = $dbh->prepare("SELECT DISTINCT
-    `g`.`Table_Name`, `g2`.`Description`
+// From the Demographics list itself, so a demographic whose items were all deleted stays selectable.
+$stmt = $dbh->prepare("SELECT
+    `Code`, `Description`
 FROM
-    `gen_lookups` `g`
-        JOIN
-    `gen_lookups` `g2` ON `g`.`Table_Name` = `g2`.`Code`
-        AND `g2`.`Table_Name` = 'Demographics'
-        AND `g2`.`Substitute` = 'y'
+    `gen_lookups`
 WHERE
-    `g`.`Type` = 'd';");
+    `Table_Name` = 'Demographics'
+        AND `Substitute` = 'y'
+ORDER BY `Order`, `Description`;");
 $stmt->execute();
 
 $rows = $stmt->fetchAll(\PDO::FETCH_NUM);
@@ -2292,13 +2291,17 @@ if (isset($_POST["insurances"])) {
 $lookupErrMsg = '';
 
 // General Lookup categories
-$stmt2 = $dbh->prepare("SELECT DISTINCT `Type`, `Table_Name` FROM `gen_lookups` WHERE `Type` IN ('h','u', 'ha', 'm');");
-$stmt2->execute();
-$rows2 = $stmt2->fetchAll(\PDO::FETCH_NUM);
+// Includes the standard categories that have no items, so items can still be added to them.
+$rows2 = ResourceBuilder::getLookupCategories($dbh, ['h', 'u', 'ha', 'm']);
+
+// Tables that have items, for the Add buttons.
+$stmtHas = $dbh->prepare("SELECT DISTINCT `Table_Name` FROM `gen_lookups` WHERE `Table_Name` IN ('" . DIAGNOSIS_TABLE_NAME . "', '" . LOCATION_TABLE_NAME . "', 'Addnl_Charge', 'House_Discount');");
+$stmtHas->execute();
+$tablesWithItems = $stmtHas->fetchAll(\PDO::FETCH_COLUMN);
 
 $lkups = [];
-$hasDiags = FALSE;
-$hasLocs = FALSE;
+$hasDiags = in_array(DIAGNOSIS_TABLE_NAME, $tablesWithItems);
+$hasLocs = in_array(LOCATION_TABLE_NAME, $tablesWithItems);
 
 foreach ($rows2 as $r) {
 
@@ -2307,10 +2310,8 @@ foreach ($rows2 as $r) {
     }
 
     if ($r[1] == DIAGNOSIS_TABLE_NAME) {
-        $hasDiags = TRUE;
         $r[1] = $labels->getString('hospital', 'diagnosis', DIAGNOSIS_TABLE_NAME);
     } else if ($r[1] == LOCATION_TABLE_NAME) {
-        $hasLocs = TRUE;
         $r[1] = $labels->getString('hospital', 'location', LOCATION_TABLE_NAME);
     }
 
@@ -2329,19 +2330,9 @@ $selLookups = HTMLSelector::generateMarkup(
 
 // Additional charges and discounts
 // Lookup categories
-$stmt3 = $dbh->prepare("SELECT DISTINCT `Type`, `Table_Name` FROM `gen_lookups` WHERE `Type` = 'ca';");
-$stmt3->execute();
-$rows3 = $stmt3->fetchAll(\PDO::FETCH_NUM);
-$hasAddnl = FALSE;
-$hasDiscounts = FALSE;
-
-foreach ($rows3 as $r) {
-    if ($r[1] == 'Addnl_Charge') {
-        $hasAddnl = TRUE;
-    } else if ($r[1] == 'House_Discount') {
-        $hasDiscounts = TRUE;
-    }
-}
+$rows3 = ResourceBuilder::getLookupCategories($dbh, ['ca']);
+$hasAddnl = in_array('Addnl_Charge', $tablesWithItems);
+$hasDiscounts = in_array('House_Discount', $tablesWithItems);
 
 $seldiscs = HTMLSelector::generateMarkup(
     HTMLSelector::doOptionsMkup($rows3, ''),
