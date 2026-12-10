@@ -892,6 +892,7 @@ CREATE TABLE
         `Show` VARCHAR(4) NOT NULL DEFAULT '',
         `Type` VARCHAR(255) NOT NULL DEFAULT '',
         `Other` VARCHAR(255) NOT NULL DEFAULT '',
+        `Order` INT (11) NOT NULL DEFAULT 0,
         `Timestamp` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY (`Category`, `Code`)
     ) ENGINE = InnoDB;

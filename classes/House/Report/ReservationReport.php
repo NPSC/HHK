@@ -58,8 +58,8 @@ class ReservationReport extends AbstractReport implements ReportInterface {
         $this->checklistItems = Common::readGenLookupsPDO($dbh, ChecklistType::PSG);
         $this->checklistTypes = Common::readGenLookupsPDO($dbh, Checklist::ChecklistRootTablename);
 
-        if (filter_has_var(INPUT_POST, 'selResvStatus')) {
-            $this->selectedResvStatuses = filter_input(INPUT_POST, 'selResvStatus', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_REQUIRE_ARRAY);
+        if (ReportInput::has('selResvStatus')) {
+            $this->selectedResvStatuses = ReportInput::get('selResvStatus', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_REQUIRE_ARRAY);
         }else{
             $this->selectedResvStatuses = [];
         }
@@ -233,9 +233,12 @@ where s.Key = 'AcceptResvPaymt' AND " . $whDates . $whHosp . $whAssoc . $whStatu
 
     public function makeFilterMkup():void{
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-        $this->filterMkup .= $this->getResvStatusMkup()->generateMarkup();
-        $this->filterMkup .= $this->filter->hospitalMarkup()->generateMarkup();
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return $this->getResvStatusMkup()->generateMarkup() . $this->filter->hospitalMarkup()->generateMarkup();
     }
 
     protected function getResvStatusMkup(){

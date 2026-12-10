@@ -279,8 +279,8 @@ $ckdate";
     public function loadSelectedTimePeriod(): static {
 
         // gather input
-        if (filter_has_var(INPUT_POST, 'selCalendar')) {
-            $calendar = intval(filter_input(INPUT_POST, 'selCalendar', FILTER_SANITIZE_NUMBER_INT), 10);
+        if (ReportInput::has('selCalendar')) {
+            $calendar = intval(ReportInput::get('selCalendar', FILTER_SANITIZE_NUMBER_INT), 10);
 
             // Ignore an option this filter doesn't offer, eg. from another report's form on the same page.
             if (count($this->calendarOptions) == 0 || isset($this->calendarOptions[$calendar])) {
@@ -288,20 +288,20 @@ $ckdate";
             }
         }
 
-        if (filter_has_var(INPUT_POST, 'selIntMonth')) {
-            $this->selectedMonths = filter_input(INPUT_POST, 'selIntMonth', FILTER_SANITIZE_NUMBER_INT, FILTER_FORCE_ARRAY);
+        if (ReportInput::has('selIntMonth')) {
+            $this->selectedMonths = ReportInput::get('selIntMonth', FILTER_SANITIZE_NUMBER_INT, FILTER_FORCE_ARRAY);
         }
 
-        if (filter_has_var(INPUT_POST, 'selIntYear')) {
-            $this->selectedYear = intval(filter_input(INPUT_POST, 'selIntYear', FILTER_SANITIZE_NUMBER_INT), 10);
+        if (ReportInput::has('selIntYear')) {
+            $this->selectedYear = intval(ReportInput::get('selIntYear', FILTER_SANITIZE_NUMBER_INT), 10);
         }
 
-        if (filter_has_var(INPUT_POST, 'stDate')) {
-            $this->selectedStart = (string) filter_input(INPUT_POST, 'stDate', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        if (ReportInput::has('stDate')) {
+            $this->selectedStart = (string) ReportInput::get('stDate', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         }
 
-        if (filter_has_var(INPUT_POST, 'enDate')) {
-            $this->selectedEnd = (string) filter_input(INPUT_POST, 'enDate', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        if (ReportInput::has('enDate')) {
+            $this->selectedEnd = (string) ReportInput::get('enDate', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         }
 
 
@@ -491,15 +491,15 @@ $ckdate";
      */
     public function loadSelectedHospitals(): static {
 
-        if (filter_has_var(INPUT_POST, 'selAssoc')) {
-            $reqs = $_POST['selAssoc'];
+        if (ReportInput::has('selAssoc')) {
+            $reqs = ReportInput::raw('selAssoc');
             if (is_array($reqs)) {
                 $this->selectedAssocs = self::dropAllWhenOthersSelected(self::cleanIdList($reqs));
             }
         }
 
-        if (filter_has_var(INPUT_POST, 'selHospital')) {
-            $reqs = $_POST['selHospital'];
+        if (ReportInput::has('selHospital')) {
+            $reqs = ReportInput::raw('selHospital');
             if (is_array($reqs)) {
                 $this->selectedHosptials = self::dropAllWhenOthersSelected(self::cleanIdList($reqs));
             }
@@ -571,8 +571,8 @@ $ckdate";
      */
     public function loadSelectedResourceGroups(): static {
 
-        if (filter_has_var(INPUT_POST, 'selRoomGroup')) {
-            $this->selectedResourceGroups = (string) filter_input(INPUT_POST, 'selRoomGroup', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+        if (ReportInput::has('selRoomGroup')) {
+            $this->selectedResourceGroups = (string) ReportInput::get('selRoomGroup', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
         }
         return $this;
     }
@@ -623,8 +623,8 @@ $ckdate";
      */
     public function loadSelectedDiagnoses(): static {
 
-        if (filter_has_var(INPUT_POST, 'selDiagnoses')) {
-            $reqs = $_POST['selDiagnoses'];
+        if (ReportInput::has('selDiagnoses')) {
+            $reqs = ReportInput::raw('selDiagnoses');
             if (is_array($reqs)) {
                 $this->selectedDiagnoses = filter_var_array($reqs, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
             }
@@ -689,8 +689,8 @@ $ckdate";
      */
     public function loadSelectedBillingAgents(): static {
 
-        if (filter_has_var(INPUT_POST, 'selBillingAgents')) {
-            $reqs = $_POST['selBillingAgents'];
+        if (ReportInput::has('selBillingAgents')) {
+            $reqs = ReportInput::raw('selBillingAgents');
             if (is_array($reqs)) {
                 $this->selectedBillingAgents = filter_var_array($reqs, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
                 if(isset($this->selectedBillingAgents[0]) && $this->selectedBillingAgents[0] == ""){
@@ -743,8 +743,8 @@ $ckdate";
      */
     public function loadSelectedPayTypes(): static {
 
-        if (filter_has_var(INPUT_POST, 'selPayType')) {
-            $reqs = $_POST['selPayType'];
+        if (ReportInput::has('selPayType')) {
+            $reqs = ReportInput::raw('selPayType');
             if (is_array($reqs)) {
                 $this->selectedPayTypes = filter_var_array($reqs, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
             }
@@ -786,8 +786,8 @@ $ckdate";
      */
     public function loadSelectedPayStatuses(): static {
 
-        if (filter_has_var(INPUT_POST, 'selPayStatus')) {
-            $reqs = $_POST['selPayStatus'];
+        if (ReportInput::has('selPayStatus')) {
+            $reqs = ReportInput::raw('selPayStatus');
             if (is_array($reqs)) {
                 $this->selectedPayStatuses = filter_var_array($reqs, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
             }
@@ -829,8 +829,8 @@ $ckdate";
      */
     public function loadSelectedInvoiceStatuses(): static {
 
-        if (filter_has_var(INPUT_POST, 'selInvoiceStatus')) {
-            $reqs = $_POST['selInvoiceStatus'];
+        if (ReportInput::has('selInvoiceStatus')) {
+            $reqs = ReportInput::raw('selInvoiceStatus');
             if (is_array($reqs)) {
                 $this->selectedInvoiceStatuses = filter_var_array($reqs, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
             }
@@ -911,8 +911,8 @@ $ckdate";
      */
     public function loadSelectedItems(): static {
 
-        if (filter_has_var(INPUT_POST, 'selItems')) {
-            $reqs = $_POST['selItems'];
+        if (ReportInput::has('selItems')) {
+            $reqs = ReportInput::raw('selItems');
             if (is_array($reqs)) {
                 $this->selectedItems = filter_var_array($reqs, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
             }
@@ -964,8 +964,8 @@ $ckdate";
 
         $this->selectedCampaigns = [];
 
-        if (filter_has_var(INPUT_POST, 'selCampaign')) {
-            $reqs = $_POST['selCampaign'];
+        if (ReportInput::has('selCampaign')) {
+            $reqs = ReportInput::raw('selCampaign');
             if (is_array($reqs)) {
                 foreach ($reqs as $code) {
                     if (is_string($code) && $code !== '' && isset($this->campaigns[$code])) {
@@ -1045,8 +1045,8 @@ $ckdate";
      */
     public function loadSelectedPaymentGateways(): static {
 
-        if (filter_has_var(INPUT_POST, 'selGateway')) {
-            $reqs = $_POST['selGateway'];
+        if (ReportInput::has('selGateway')) {
+            $reqs = ReportInput::raw('selGateway');
             if (is_array($reqs)) {
                 $this->selectedPaymentGateways = filter_var_array($reqs, FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: [];
             }

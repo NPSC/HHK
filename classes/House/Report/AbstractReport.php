@@ -187,7 +187,10 @@ abstract class AbstractReport {
 
         $this->rendered = true;
 
-        return HTMLContainer::generateMarkup('form', HTMLContainer::generateMarkup("div", $this->generateSummaryMkup() . $tbl->generateMarkup(array('id'=>'tbl' . $this->inputSetReportName . 'rpt', 'class'=>'display', 'style'=>'width:100%;')), array('class'=>"ui-widget ui-widget-content ui-corner-all hhk-tdbox", 'id'=>'hhk-reportWrapper')), array('autocomplete'=>'off'));
+        // Summary-only reports (no columns, eg. DailyOccupancyReport) get no empty table
+        $tblMkup = (count($this->filteredFields) > 0 ? $tbl->generateMarkup(array('id'=>'tbl' . $this->inputSetReportName . 'rpt', 'class'=>'display', 'style'=>'width:100%;')) : '');
+
+        return HTMLContainer::generateMarkup('form', HTMLContainer::generateMarkup("div", $this->generateSummaryMkup() . $tblMkup, array('class'=>"ui-widget ui-widget-content ui-corner-all hhk-tdbox", 'id'=>'hhk-reportWrapper')), array('autocomplete'=>'off'));
     }
 
     /**
@@ -652,6 +655,30 @@ abstract class AbstractReport {
      */
     public function getFilterOpts(): array {
         return $this->filterOpts;
+    }
+
+    /**
+     * The report's filter selectors (hospitals, diagnoses, statuses...), without the time period
+     * or column chooser.  makeFilterMkup() places them on the report page; the Email Report job
+     * shows them so a scheduled report can be filtered the same way.  None by default.
+     */
+    public function makeSelectorsMkup(): string {
+        return '';
+    }
+
+    /**
+     * Whether the report uses its time period filter.  Reports showing only current data return false.
+     */
+    public function usesTimePeriod(): bool {
+        return true;
+    }
+
+    /**
+     * Whether a scheduled job can set this report's time period to a date range, which needs
+     * the filter's "Dates" calendar option.
+     */
+    public function supportsDateRange(): bool {
+        return $this->usesTimePeriod() && isset($this->filter->getCalendarOptions()[ReportFilter::DATES]);
     }
 
     /**

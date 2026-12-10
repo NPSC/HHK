@@ -341,3 +341,6 @@ SELECT 'AdditionalChargesReport.php', 31, 'Additional Charges Report', 1, 'h', '
 WHERE NOT EXISTS (SELECT 1 FROM `page` WHERE `File_Name` = 'AdditionalChargesReport.php');
 SET @newPage = IF(ROW_COUNT() > 0, LAST_INSERT_ID(), 0);
 INSERT IGNORE INTO `page_securitygroup` (`idPage`, `Group_Code`) SELECT @newPage, 'ga' FROM DUAL WHERE @newPage > 0 UNION ALL SELECT @newPage, 'gr' FROM DUAL WHERE @newPage > 0;
+
+-- Lookups (reservation cancel codes) get a drag/drop display order.
+ALTER TABLE `lookups` ADD COLUMN IF NOT EXISTS `Order` INT(11) NOT NULL DEFAULT 0 AFTER `Other`;

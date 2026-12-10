@@ -32,6 +32,10 @@ class NewGuestReport extends AbstractReport implements ReportInterface
 
 
 
+    public static function getEmailReportTitle(): ?string {
+        return 'New Guests';
+    }
+
     public function __construct(\PDO $dbh, array $request = [])
     {
 
@@ -214,8 +218,12 @@ ORDER BY `First Stay`";
 
     public function makeFilterMkup(): void{
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-        $this->filterMkup .= $this->filter->hospitalMarkup()->generateMarkup();
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return $this->filter->hospitalMarkup()->generateMarkup();
     }
 
     public function makeFields(): array{

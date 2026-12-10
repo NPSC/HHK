@@ -33,6 +33,10 @@ class ItemReport extends AbstractReport implements ReportInterface {
 
     protected float $reportTotal = 0.0;
 
+    public static function getEmailReportTitle(): ?string {
+        return 'Items';
+    }
+
     public function __construct(\PDO $dbh, array $request = []){
         $uS = Session::getInstance();
 
@@ -112,10 +116,14 @@ class ItemReport extends AbstractReport implements ReportInterface {
 
     public function makeFilterMkup(): void {
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-        $this->filterMkup .= $this->filter->invoiceStatusMarkup()->generateMarkup();
-        $this->filterMkup .= $this->filter->itemsMarkup()->generateMarkup();
-        $this->filterMkup .= (count($this->filter->getDiagnoses()) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return $this->filter->invoiceStatusMarkup()->generateMarkup()
+            . $this->filter->itemsMarkup()->generateMarkup()
+            . (count($this->filter->getDiagnoses()) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
     }
 
     public function makeQuery(): void {
