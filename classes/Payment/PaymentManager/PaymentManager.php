@@ -40,6 +40,12 @@ class PaymentManager {
      * @var string
      */
     public $result = '';
+
+    /**
+     * What any invoice house waives did, for the reply message.
+     * @var string
+     */
+    public string $waiveMessage = '';
     /**
      * Amount refunded to guest
      * @var float
@@ -389,6 +395,25 @@ class PaymentManager {
 
         // Include other invoices?
         $unpaidInvoices = $this->pmp->getInvoicesToPay();
+
+        // House waive what is left of any invoice after this payment, before it is combined or paid.
+        $waives = $this->pmp->getInvoiceWaives();
+
+        foreach ($unpaidInvoices as $u) {
+
+            if (isset($waives[$u->getInvoiceNumber()])) {
+
+                try {
+                    $waived = $u->waiveBalance($dbh, $uS->username, $waives[$u->getInvoiceNumber()]);
+                    $this->waiveMessage .= 'Invoice ' . $u->getInvoiceNumber() . ': $' . number_format($waived, 2) . ' waived by the House.  ';
+                } catch (PaymentException $ex) {
+                    // Take no payment rather than one the payor did not agree to.
+                    $this->result = $ex->getMessage();
+                    $this->invoice = NULL;
+                    return $this->invoice;
+                }
+            }
+        }
 
         if (count($unpaidInvoices) > 0) {
 

@@ -5,9 +5,9 @@ namespace HHK\Payment\Invoice;
 use HHK\Common;
 use HHK\HTMLControls\HTMLInput;
 use HHK\Payment\Receipt;
-use HHK\Payment\Invoice\InvoiceLine\{AbstractInvoiceLine, InvoiceInvoiceLine};
+use HHK\Payment\Invoice\InvoiceLine\{AbstractInvoiceLine, InvoiceInvoiceLine, ReimburseInvoiceLine, TaxInvoiceLine};
 use HHK\Purchase\Item;
-use HHK\SysConst\{InvoiceStatus, ItemId, GLTableNames, BillStatus, PaymentMethod, VolMemberType, VolStatus};
+use HHK\SysConst\{InvoiceStatus, InvoiceLineType, ItemId, GLTableNames, BillStatus, PaymentMethod, VolMemberType, VolStatus};
 use HHK\Tables\EditRS;
 use HHK\Tables\Payment\{InvoiceRS, InvoiceLineRS, PaymentRS, PaymentInvoiceRS};
 use HHK\HTMLControls\{HTMLTable, HTMLContainer};
@@ -243,12 +243,17 @@ WHERE
 
 	/**
 	 * Summary of getLines
+	 *
+	 * Deleted lines are left out of a live invoice.  A deleted invoice keeps its lines (they were deleted
+	 * along with it) so it can still be viewed.
+	 *
 	 * @param \PDO $dbh
-	 * @param bool $includeDeletedLines
+	 * @param bool $includeDeletedLines also return deleted lines of a live invoice
 	 * @return array
 	 */
 	public function getLines(\PDO $dbh, $includeDeletedLines = false) {
 		$lines = array ();
+		$includeDeleted = ($includeDeletedLines === true || $this->isDeleted ());
 
 		$stmt = $dbh->prepare ( "SELECT `il`.*
 FROM `invoice_line` `il` LEFT JOIN `invoice_line_type` `ilt` ON `il`.`Type_Id` = `ilt`.`id`
@@ -260,8 +265,8 @@ WHERE `il`.`Invoice_Id` = :idInvoice ORDER BY `ilt`.`Order_Position`" );
 			$ilRs = new InvoiceLineRS ();
 			EditRS::loadRow ( $r, $ilRs );
 
-			// Falls through if line is marked as deleted.
-			if ($ilRs->Deleted->getStoredVal () != 1 || $includeDeletedLines === false) {
+			// Skip deleted lines unless asked for them.
+			if ($ilRs->Deleted->getStoredVal () != 1 || $includeDeleted) {
 				$iLine = AbstractInvoiceLine::invoiceLineFactory ( $ilRs->Type_Id->getStoredVal () );
 				$iLine->loadRecord ( $ilRs );
 				$lines [] = $iLine;
@@ -343,6 +348,121 @@ WHERE `pi`.`Invoice_Id` = :idInvoice" );
 		}
 
 		return $result;
+	}
+	/**
+	 * House-waive what is left of an invoice's balance after a payment, the same way the house waive at checkout does.
+	 *
+	 * Called before the payment is taken: afterwards the invoice's balance is $payingNow.  With $payingNow = 0
+	 * the whole remaining balance is waived and the invoice is paid.
+	 *
+	 * Each tax line is replaced by one that taxes only the paid share of the invoice (earlier payments plus
+	 * $payingNow), and a house waive line covers the rest.  The invoice ends up as checkout would have built
+	 * it: full charges, tax on what was paid, and a waive line.  The GL report maps that without an
+	 * imbalance; a separate negative tax line would not balance there.
+	 *
+	 * @param \PDO $dbh
+	 * @param string $user
+	 * @param float $payingNow the amount about to be paid on this invoice
+	 * @return float the amount written off (old balance - $payingNow)
+	 * @throws PaymentException when the invoice cannot be waived
+	 */
+	public function waiveBalance(\PDO $dbh, string $user, float $payingNow = 0.0): float {
+
+		$amount = round(floatval($this->getAmount()), 2);
+		$balance = round(floatval($this->getBalance()), 2);
+
+		if ($this->isDeleted() || $this->getStatus() != InvoiceStatus::Unpaid) {
+			throw new PaymentException('Invoice ' . $this->getInvoiceNumber() . ' is not an unpaid invoice.');
+		}
+
+		$payingNow = round($payingNow, 2);
+		$paid = round($amount - $balance + $payingNow, 2);
+
+		if ($payingNow < 0 || $payingNow >= $balance) {
+			throw new PaymentException('Nothing to waive on invoice ' . $this->getInvoiceNumber() . ': paying ' . number_format($payingNow, 2) . ' of a ' . number_format($balance, 2) . ' balance.');
+		}
+
+		// Something must be paid, or the GL report would never see the waive (it maps payments).
+		if ($paid <= 0) {
+			throw new PaymentException('Invoice ' . $this->getInvoiceNumber() . ' has no payments; pay part of it to waive the rest.');
+		}
+
+		// Share of the invoice that is paid; tax is kept on this share only.
+		$paidShare = $paid / $amount;
+
+		$stmt = $dbh->prepare("SELECT * FROM `invoice_line` WHERE `Invoice_Id` = :idInvoice AND `Deleted` = 0 AND `Type_Id` = :taxType");
+		$stmt->execute([':idInvoice' => $this->getIdInvoice(), ':taxType' => InvoiceLineType::Tax]);
+		$taxRows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+		$newTaxLines = [];
+		$taxReduction = 0.0;
+
+		foreach ($taxRows as $r) {
+
+			// Price holds the taxable base and Quantity the decimal rate.
+			$base = round(floatval($r['Price']) * $paidShare, 2);
+
+			$taxLine = new TaxInvoiceLine();
+			$taxLine->createNewLine(new Item($dbh, $r['Item_Id'], $base), $r['Quantity']);
+			$taxLine->setSourceItemId($r['Source_Item_Id']);
+			$taxLine->setDescription($r['Description']);
+			$newTaxLines[] = $taxLine;
+
+			// save() stores round(quantity * price, 2), so measure the reduction against that.
+			$taxReduction += floatval($r['Amount']) - round(floatval($r['Quantity']) * $base, 2);
+		}
+
+		// The rounding remainder lands on the waive, so tax reduction + waive = the written-off amount exactly.
+		$waiveAmt = round($balance - $payingNow - $taxReduction, 2);
+
+		if ($waiveAmt <= 0) {
+			throw new PaymentException('Nothing left to waive on invoice ' . $this->getInvoiceNumber() . ' after adjusting its tax.');
+		}
+
+		$ownTransaction = !$dbh->inTransaction();
+		if ($ownTransaction) {
+			$dbh->beginTransaction();
+		}
+
+		try {
+			// Retire the old tax lines; addLine() below folds their removal into the invoice amount and balance.
+			foreach ($taxRows as $r) {
+				$ilRs = new InvoiceLineRS();
+				EditRS::loadRow($r, $ilRs);
+				$ilRs->Deleted->setNewVal(1);
+				EditRS::update($dbh, $ilRs, [$ilRs->idInvoice_Line]);
+			}
+
+			foreach ($newTaxLines as $taxLine) {
+				$this->addLine($dbh, $taxLine, $user);
+			}
+
+			// Same item and line type as the checkout house waive.
+			$waiveLine = new ReimburseInvoiceLine();
+			$waiveLine->createNewLine(new Item($dbh, ItemId::Waive, (0 - $waiveAmt)), 1);
+			$this->addLine($dbh, $waiveLine, $user);
+
+			// Reload so the status check sees the stored balance rather than float residue.
+			$this->loadInvoice($dbh, $this->getIdInvoice());
+
+			if (round(floatval($this->getBalance()), 2) != $payingNow) {
+				throw new PaymentException('Waive left invoice ' . $this->getInvoiceNumber() . ' with a balance of ' . $this->getBalance() . ' instead of ' . number_format($payingNow, 2));
+			}
+
+			$this->updateInvoiceStatus($dbh, $user);
+
+			if ($ownTransaction) {
+				$dbh->commit();
+			}
+
+		} catch (\Throwable $ex) {
+			if ($ownTransaction && $dbh->inTransaction()) {
+				$dbh->rollBack();
+			}
+			throw $ex;
+		}
+
+		return round($balance - $payingNow, 2);
 	}
 	/**
 	 * Summary of updateInvoiceLineDates

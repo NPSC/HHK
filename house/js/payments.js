@@ -516,13 +516,15 @@ function getPaymentData(p, a) {
             let invnum = parseInt($(this).data('invnum'));
             let amtCtrl = $('#' + invnum + 'invPayAmt');
             let maxamt = parseFloat($(this).data('invamt'));
+            // With a House Waive, paying nothing today is allowed.
+            let waiving = $('#' + invnum + 'invWaiveCb').prop('checked') === true;
             let amt;
 
             if ($(this).prop('checked') === true) {
 
                 amtCtrl.prop('disabled', false);
 
-                if (amtCtrl.val() === '') {
+                if (amtCtrl.val() === '' && !waiving) {
                     amtCtrl.val(maxamt.toFixed(2).toString());
                 }
 
@@ -530,7 +532,7 @@ function getPaymentData(p, a) {
 
                 if (isNaN(amt) || amt == 0) {
                     amt = 0;
-                    amtCtrl.val('');
+                    amtCtrl.val(waiving ? '0.00' : '');
                 } else if (Math.abs(amt) > Math.abs(maxamt)) {
                     amt = maxamt;
                     amtCtrl.val(amt.toFixed(2).toString());
@@ -541,12 +543,15 @@ function getPaymentData(p, a) {
                 a.invAmt += amt;
                 a.invCharge += maxamt;
 
+                doInvoiceWaive(invnum, true, amt);
 
             } else {
                 if (amtCtrl.val() !== '') {
                     amtCtrl.val('');
                     amtCtrl.prop('disabled', true);
                 }
+
+                doInvoiceWaive(invnum, false, 0);
             }
         });
     }
@@ -757,6 +762,36 @@ function doOverpayment(p, a) {
     }
 
     return;
+}
+
+/**
+ * Pay Invoice dialog: show an invoice's House Waive row when less than its balance is being paid
+ * and something has been or is being paid, and fill in the amount the House writes off.
+ *
+ * @param {int} invnum
+ * @param {boolean} isPaying the invoice's Pay box is checked
+ * @param {number} amt amount being paid on the invoice
+ */
+function doInvoiceWaive(invnum, isPaying, amt) {
+
+    let waiveCb = $('#' + invnum + 'invWaiveCb');
+
+    if (waiveCb.length === 0) {
+        return;
+    }
+
+    let bal = parseFloat(waiveCb.data('bal')),
+        paid = parseFloat(waiveCb.data('paid')),
+        rest = roundTo(bal - amt, 2);
+
+    if (isPaying && rest > 0 && roundTo(paid + amt, 2) > 0) {
+        $('#' + invnum + 'invWaiveTr').show();
+        $('#' + invnum + 'invWaiveAmt').val(waiveCb.prop('checked') ? rest.toFixed(2).toString() : '');
+    } else {
+        $('#' + invnum + 'invWaiveTr').hide();
+        waiveCb.prop('checked', false);
+        $('#' + invnum + 'invWaiveAmt').val('');
+    }
 }
 
 function doHouseWaive(p, a,) {
@@ -1101,6 +1136,10 @@ function setupPayments(rate, idVisit, visitSpan, $diagBox, strInvoiceBox) {
         });
 
         $('.hhk-payInvAmt').change(function () {
+            amtPaid();
+        });
+
+        $('.hhk-invWaiveCb').change(function () {
             amtPaid();
         });
     }

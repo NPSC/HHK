@@ -1,6 +1,47 @@
+/**
+ * Pay Invoice dialog: something must be paid or waived on a checked invoice.
+ * Shows the problem in the dialog's message area.
+ *
+ * @returns {boolean} true if the payment can be sent
+ */
+function invPayValidate() {
+    let msg = $('#payChooserMsg'),
+        checked = $('.hhk-payInvCb:checked'),
+        hasWork = false;
+
+    checked.each(function () {
+        let invnum = $(this).data('invnum'),
+            amt = parseFloat(($('#' + invnum + 'invPayAmt').val() || '').replace('$', '').replace(',', ''));
+
+        if ((!isNaN(amt) && amt !== 0) || $('#' + invnum + 'invWaiveCb').prop('checked') === true) {
+            hasWork = true;
+        }
+    });
+
+    if (checked.length === 0) {
+        msg.text('Check "Pay" on the invoice to pay.').show();
+        return false;
+    }
+
+    if (!hasWork) {
+        msg.text('Enter an amount to pay' + ($('.hhk-invWaiveTr:visible').length > 0 ? ', or check House Waive.' : '.')).show();
+        return false;
+    }
+
+    msg.text('').hide();
+    return true;
+}
+
 function invPay(id, pbp, dialg) {
+    if (invPayValidate() === false) {
+        return;
+    }
+
+    // A House Waive that pays the invoice off takes no payment, so there is no pay type to check.
+    let waiveOnly = $('.hhk-invWaiveCb:checked').length > 0 && parseFloat($('#totalPayment').val()) === 0;
+
     // cash payment
-    if (verifyAmtTendrd() === false) {
+    if (!waiveOnly && verifyAmtTendrd() === false) {
         return;
     }
 

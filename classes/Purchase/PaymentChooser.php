@@ -369,7 +369,21 @@ class PaymentChooser {
                 $num = filter_var($key, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
 
                 if (isset($rawPost['unpaidCb'][$num])) {
+
+                    $amt = floatval($amt);  // an empty amount box posts ''
+                    $waive = isset($rawPost['invWaiveCb'][$num]) && Session::getInstance()->UseHouseWaive;
+
+                    // Paying nothing and waiving nothing leaves nothing to do for this invoice.
+                    if ($amt == 0 && !$waive) {
+                        continue;
+                    }
+
                     $pmp->addInvoiceByNumber($dbh, $num, $amt);
+
+                    // House waive what is left of this invoice after the payment.
+                    if ($waive) {
+                        $pmp->addInvoiceWaive($num, max($amt, 0));
+                    }
                 }
             }
         }
@@ -716,6 +730,35 @@ class PaymentChooser {
         return $trs;
     }
 
+    /**
+     * House waive row for one unpaid invoice, laid out like the checkout House Waive row.
+     * payments.js shows it when less than the balance is being paid.
+     * @param array $i unpaid invoice row
+     * @return string
+     */
+    protected static function createInvoiceWaiveMarkup(array $i): string {
+
+        $invNum = $i['Invoice_Number'];
+
+        return HTMLTable::makeTd('House Waive:', ['class' => 'tdlabel'])
+            . HTMLTable::makeTd(
+                HTMLContainer::generateMarkup('label', 'Apply', ['for' => $invNum . 'invWaiveCb', 'style' => 'margin-left:5px;margin-right:3px;'])
+                . HTMLInput::generateMarkup('', [
+                    'id' => $invNum . 'invWaiveCb',
+                    'name' => 'invWaiveCb[' . $invNum . ']',
+                    'type' => 'checkbox',
+                    'class' => 'hhk-feeskeys hhk-invWaiveCb',
+                    'data-invnum' => $invNum,
+                    'data-bal' => number_format($i['Balance'], 2, '.', ''),
+                    'data-paid' => number_format($i['Amount'] - $i['Balance'], 2, '.', ''),
+                    'style' => 'margin-right:.4em;',
+                    'title' => 'Check to have the House waive the rest of this invoice.'
+                ]))
+            . HTMLTable::makeTd(
+                HTMLInput::generateMarkup('', ['id' => $invNum . 'invWaiveAmt', 'class' => 'hhk-invWaiveAmt', 'size' => '8', 'readonly' => 'readonly', 'style' => 'border:none;text-align:right;'])
+                , ['style' => 'text-align:right;']);
+    }
+
 
     /**
      * Summary of createHousePaymentMarkup
@@ -890,7 +933,13 @@ ORDER BY `v`.`idVisit`, `v`.`Span`;");
                                 FALSE,
                                 $unpaidInvoices,
                                 $labels,
-                                NULL)
+                                NULL,
+                                0,
+                                array(),
+                                ExcessPay::Ignore,
+                                FALSE,
+                                FALSE,
+                                (bool)$uS->UseHouseWaive)
                         , array('id'=>'divPmtMkup', 'style'=>'float:left;margin-left:.3em;margin-right:.3em;')
                 );
 
@@ -938,18 +987,24 @@ ORDER BY `v`.`idVisit`, `v`.`Span`;");
      * @param string $defaultExcessPays
      * @param bool $useHouseWaive
      * @param bool $chkingIn
+     * @param bool $useInvoiceWaive show a House Waive row under each unpaid invoice (Pay Invoice dialog)
      * @return string
      */
     protected static function createPaymentMarkup($showRoomFees, $useKeyDeposit, $visitCharge, $useVisitFee, $heldAmount, $payVFeeFirst,
-            $showFinalPayment, array $unpaidInvoices, $labels, $vat,  $idVisit = 0, $excessPays = array(), $defaultExcessPays = ExcessPay::Ignore, $useHouseWaive = FALSE, $chkingIn = FALSE) {
+            $showFinalPayment, array $unpaidInvoices, $labels, $vat,  $idVisit = 0, $excessPays = array(), $defaultExcessPays = ExcessPay::Ignore, $useHouseWaive = FALSE, $chkingIn = FALSE, $useInvoiceWaive = FALSE) {
 
         $feesTbl = new HTMLTable();
 
         // Get any Unpaid invoices
+        $unpaidInvoices = array_values($unpaidInvoices);
         $trs = self::createUnpaidInvoiceMarkup($unpaidInvoices);
         // Add them to the table
-        foreach ($trs as $t) {
+        foreach ($trs as $k => $t) {
             $feesTbl->addBodyTr($t);
+
+            if ($useInvoiceWaive) {
+                $feesTbl->addBodyTr(self::createInvoiceWaiveMarkup($unpaidInvoices[$k]), ['id' => $unpaidInvoices[$k]['Invoice_Number'] . 'invWaiveTr', 'class' => 'hhk-invWaiveTr', 'style' => 'display:none;']);
+            }
         }
 
         // Find any taxed items.  If the return is an empty array, then no taxes.

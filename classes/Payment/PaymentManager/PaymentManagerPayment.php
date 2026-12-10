@@ -103,6 +103,12 @@ class PaymentManagerPayment {
     protected $totalCharges;
 
     protected $payInvoices;
+
+    /**
+     * Invoices to house-waive down to what is being paid on them: invoice number => amount paying now.
+     * @var array<string, float>
+     */
+    protected array $waiveInvoices = [];
     /**
      * Summary of payType
      * @var string
@@ -293,6 +299,24 @@ class PaymentManagerPayment {
     }
 
     /**
+     * Mark an invoice to house-waive whatever is left after this payment.
+     * @param string $invoiceNumber
+     * @param float $payingNow the amount being paid on the invoice
+     * @return void
+     */
+    public function addInvoiceWaive(string $invoiceNumber, float $payingNow): void {
+        $this->waiveInvoices[$invoiceNumber] = $payingNow;
+    }
+
+    /**
+     * Invoices to house-waive: invoice number => amount paying now.
+     * @return array<string, float>
+     */
+    public function getInvoiceWaives(): array {
+        return $this->waiveInvoices;
+    }
+
+    /**
      * Summary of addInvoiceByNumber
      * @param \PDO $dbh
      * @param mixed $invoiceNumber
@@ -302,8 +326,10 @@ class PaymentManagerPayment {
     public function addInvoiceByNumber(\PDO $dbh, $invoiceNumber, $paymentAmt) {
 
         if ($invoiceNumber != '' && $invoiceNumber != 0) {
+            // An empty amount box posts ''.
+            $paymentAmt = floatval($paymentAmt);
             $invoice = new Invoice($dbh, $invoiceNumber);
-            if (abs($paymentAmt) > abs($invoice->getBalance())) {
+            if (abs($paymentAmt) > abs(floatval($invoice->getBalance()))) {
                 $paymentAmt = $invoice->getBalance();
             }
             $this->addInvoice($invoice, $paymentAmt);
