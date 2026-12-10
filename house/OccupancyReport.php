@@ -1,6 +1,7 @@
 <?php
 
 use HHK\House\Report\DailyOccupancyReport;
+use HHK\House\Report\DiagnosisOccupancyReport;
 use HHK\House\Report\QuarterlyOccupancyReport;
 use HHK\House\Report\RoomReport;
 use HHK\sec\{Session, WebInit};
@@ -63,14 +64,18 @@ function getSum($totals) {
 
 $occupancyReport = new QuarterlyOccupancyReport($dbh, $_REQUEST);
 $dailyOccupancyReport = new DailyOccupancyReport($dbh, $_REQUEST);
+$diagnosisOccupancyReport = new DiagnosisOccupancyReport($dbh, $_REQUEST);
+
+// Tab order: Daily Occupancy, Occupancy by Diagnosis, Historical Occupancy
+const HISTORICAL_TAB = 2;
 
 if (isset($_POST['btnHere-' . $occupancyReport->getInputSetReportName()])) {
-    $activeTab = 1;
+    $activeTab = HISTORICAL_TAB;
     $dataTableWrapper = "<div class='mt-3'><button class='ui-button ui-button-default ui-corner-all' id='print-" . $occupancyReport->getInputSetReportName() . "'>Print</button></div>" . $occupancyReport->generateMarkup();
 }
 
 if (isset($_POST['btnExcel-' . $occupancyReport->getInputSetReportName()])) {
-    $activeTab = 1;
+    $activeTab = HISTORICAL_TAB;
     $occupancyReport->downloadExcel("OccupancyReport");
 }
 
@@ -183,7 +188,7 @@ if (filter_has_var(INPUT_POST, 'cmd')) {
                 });
 
                 // This is the best hook for running the two pie charts.  It only happens when you press Run Here
-                if (activeTab == 1) {
+                if (activeTab == <?php echo HISTORICAL_TAB; ?>) {
                     google.charts.setOnLoadCallback(drawDiagnosisTotals);
                     google.charts.setOnLoadCallback(drawGuestsPerNight);
                 }
@@ -228,7 +233,7 @@ if (filter_has_var(INPUT_POST, 'cmd')) {
                             </style>`
                 	});
                 });
-                $(document).on('click', '#print-<?php echo $dailyOccupancyReport->getInputSetReportName();?>', function(){
+                $(document).on('click', '#print-<?php echo $dailyOccupancyReport->getInputSetReportName();?>, #print-<?php echo $diagnosisOccupancyReport->getInputSetReportName();?>', function(){
                 	$(this).closest('.ui-tabs-panel').find("#hhk-reportWrapper").printArea({
                 		extraHead: `
                 			<style>
@@ -254,10 +259,14 @@ if (filter_has_var(INPUT_POST, 'cmd')) {
             <div id="occupancyTabs" style="font-size:0.9em;">
             	<ul>
             		<li><a href="#dailyOcc">Daily Occupancy</a></li>
+            		<li><a href="#diagnosisOcc">Occupancy by <?php echo $labels->getString('hospital', 'diagnosis', 'Diagnosis'); ?></a></li>
             		<li><a href="#historicalOcc">Historical Occupancy</a></li>
             	</ul>
             	<div id="dailyOcc">
             		<?php echo "<div><button class='ui-button ui-button-default ui-corner-all' id='print-" . $dailyOccupancyReport->getInputSetReportName() . "'>Print</button></div>" . $dailyOccupancyReport->generateMarkup(); ?>
+            	</div>
+            	<div id="diagnosisOcc">
+            		<?php echo "<div><button class='ui-button ui-button-default ui-corner-all' id='print-" . $diagnosisOccupancyReport->getInputSetReportName() . "'>Print</button></div>" . $diagnosisOccupancyReport->generateMarkup(); ?>
             	</div>
             	<div id="historicalOcc">
             		<?php echo $occupancyReport->generateFilterMarkup() . $dataTableWrapper; ?>
