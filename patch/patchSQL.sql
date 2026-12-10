@@ -341,3 +341,10 @@ INSERT IGNORE INTO `page_securitygroup` (`idPage`, `Group_Code`) SELECT @newPage
 
 -- Lookups (reservation cancel codes) get a drag/drop display order.
 ALTER TABLE `lookups` ADD COLUMN IF NOT EXISTS `Order` INT(11) NOT NULL DEFAULT 0 AFTER `Other`;
+
+-- House waive of a partly paid invoice: cash basis reduces the tax charged, accrual keeps the tax as billed and waives it.
+INSERT IGNORE INTO `gen_lookups` (`Table_Name`, `Code`, `Description`, `Substitute`, `Type`, `Order`) VALUES
+	('Accounting_Basis', 'c', 'Cash', '', '', 10),
+	('Accounting_Basis', 'a', 'Accrual', '', '', 20);
+INSERT IGNORE INTO `sys_config` (`Key`, `Value`, `Type`, `Category`, `Header`, `Description`, `GenLookup`, `Show`) VALUES
+	('AccountingBasis', 'c', 'lu', 'f', '', 'How taxes are reported.  Cash: a house waive reduces the tax charged.  Accrual: tax stays as billed and the waive covers it', 'Accounting_Basis', 1);

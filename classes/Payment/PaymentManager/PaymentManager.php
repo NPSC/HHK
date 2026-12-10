@@ -9,6 +9,7 @@ use HHK\Payment\PaymentSvcs;
 use HHK\Payment\Invoice\Invoice;
 use HHK\Payment\Invoice\InvoiceLine\{HoldInvoiceLine, OneTimeInvoiceLine, RecurringInvoiceLine, ReimburseInvoiceLine, TaxInvoiceLine};
 use HHK\Purchase\{CurrentAccount, Item, ValueAddedTax};
+use HHK\SysConst\AccountingBasis;
 use HHK\SysConst\ExcessPay;
 use HHK\SysConst\ItemId;
 use HHK\SysConst\ItemPriceCode;
@@ -398,13 +399,14 @@ class PaymentManager {
 
         // House waive what is left of any invoice after this payment, before it is combined or paid.
         $waives = $this->pmp->getInvoiceWaives();
+        $keepTax = ($uS->AccountingBasis == AccountingBasis::Accrual);  // cash basis reduces the tax instead
 
         foreach ($unpaidInvoices as $u) {
 
             if (isset($waives[$u->getInvoiceNumber()])) {
 
                 try {
-                    $waived = $u->waiveBalance($dbh, $uS->username, $waives[$u->getInvoiceNumber()]);
+                    $waived = $u->waiveBalance($dbh, $uS->username, $waives[$u->getInvoiceNumber()], $keepTax);
                     $this->waiveMessage .= 'Invoice ' . $u->getInvoiceNumber() . ': $' . number_format($waived, 2) . ' waived by the House.  ';
                 } catch (PaymentException $ex) {
                     // Take no payment rather than one the payor did not agree to.

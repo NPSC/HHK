@@ -7,6 +7,8 @@ REPLACE INTO `gen_lookups` (
 	`Order`
 )
 VALUES
+	('Accounting_Basis', 'a', 'Accrual', '', '', 20),
+	('Accounting_Basis', 'c', 'Cash', '', '', 10),
 	('Address_Purpose', '1', 'Home', 'i', '', 10),
 	('Address_Purpose', '2', 'Work', 'i', '', 20),
 	('Address_Purpose', '3', 'Alt', 'i', '', 30),
@@ -3343,6 +3345,16 @@ Thank you
 		'',
 		'Show the house waive checkbox on checkout',
 		'',
+		1
+	),
+	(
+		'AccountingBasis',
+		'c',
+		'lu',
+		'f',
+		'',
+		'How taxes are reported.  Cash: a house waive reduces the tax charged.  Accrual: tax stays as billed and the waive covers it',
+		'Accounting_Basis',
 		1
 	),
 	(

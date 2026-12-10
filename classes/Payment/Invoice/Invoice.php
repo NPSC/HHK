@@ -355,18 +355,24 @@ WHERE `pi`.`Invoice_Id` = :idInvoice" );
 	 * Called before the payment is taken: afterwards the invoice's balance is $payingNow.  With $payingNow = 0
 	 * the whole remaining balance is waived and the invoice is paid.
 	 *
-	 * Each tax line is replaced by one that taxes only the paid share of the invoice (earlier payments plus
-	 * $payingNow), and a house waive line covers the rest.  The invoice ends up as checkout would have built
-	 * it: full charges, tax on what was paid, and a waive line.  The GL report maps that without an
-	 * imbalance; a separate negative tax line would not balance there.
+	 * The tax on the unpaid share of the invoice (everything but earlier payments plus $payingNow) is handled
+	 * by the house's accounting basis:
+	 *  - Cash ($keepTax FALSE): tax is owed on what is collected.  Each tax line is replaced by one that
+	 *    taxes only the paid share, as the checkout house waive does, and a waive line covers the rest.
+	 *  - Accrual ($keepTax TRUE): tax is owed on what was billed.  The tax lines stay as billed; a waive
+	 *    line per tax line covers that tax's unpaid share (Source_Item_Id = the taxing item, so the tax
+	 *    written off can be found for a bad-debt credit), and a waive line covers the rest.
+	 *
+	 * Tax is never reversed with a negative tax line: the GL report would not balance.
 	 *
 	 * @param \PDO $dbh
 	 * @param string $user
 	 * @param float $payingNow the amount about to be paid on this invoice
+	 * @param bool $keepTax TRUE on accrual basis: leave the tax as billed and waive its unpaid share
 	 * @return float the amount written off (old balance - $payingNow)
 	 * @throws PaymentException when the invoice cannot be waived
 	 */
-	public function waiveBalance(\PDO $dbh, string $user, float $payingNow = 0.0): float {
+	public function waiveBalance(\PDO $dbh, string $user, float $payingNow = 0.0, bool $keepTax = FALSE): float {
 
 		$amount = round(floatval($this->getAmount()), 2);
 		$balance = round(floatval($this->getBalance()), 2);
@@ -394,7 +400,9 @@ WHERE `pi`.`Invoice_Id` = :idInvoice" );
 		$stmt->execute([':idInvoice' => $this->getIdInvoice(), ':taxType' => InvoiceLineType::Tax]);
 		$taxRows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
+		$waiveDescription = (new Item($dbh, ItemId::Waive))->getDescription();
 		$newTaxLines = [];
+		$taxWaiveLines = [];
 		$taxReduction = 0.0;
 
 		foreach ($taxRows as $r) {
@@ -402,14 +410,27 @@ WHERE `pi`.`Invoice_Id` = :idInvoice" );
 			// Price holds the taxable base and Quantity the decimal rate.
 			$base = round(floatval($r['Price']) * $paidShare, 2);
 
-			$taxLine = new TaxInvoiceLine();
-			$taxLine->createNewLine(new Item($dbh, $r['Item_Id'], $base), $r['Quantity']);
-			$taxLine->setSourceItemId($r['Source_Item_Id']);
-			$taxLine->setDescription($r['Description']);
-			$newTaxLines[] = $taxLine;
+			// save() stores round(quantity * price, 2), so measure the unpaid tax against that.
+			$unpaidTax = round(floatval($r['Amount']) - round(floatval($r['Quantity']) * $base, 2), 2);
+			$taxReduction += $unpaidTax;
 
-			// save() stores round(quantity * price, 2), so measure the reduction against that.
-			$taxReduction += floatval($r['Amount']) - round(floatval($r['Quantity']) * $base, 2);
+			if ($keepTax) {
+				// Accrual: waive this tax's unpaid share, leaving the tax line as billed.
+				if ($unpaidTax != 0) {
+					$taxWaive = new ReimburseInvoiceLine();
+					$taxWaive->createNewLine(new Item($dbh, ItemId::Waive, (0 - $unpaidTax)), 1);
+					$taxWaive->setSourceItemId($r['Item_Id']);
+					$taxWaive->setDescription($waiveDescription . ' - ' . $r['Description']);
+					$taxWaiveLines[] = $taxWaive;
+				}
+			} else {
+				// Cash: tax only the paid share.
+				$taxLine = new TaxInvoiceLine();
+				$taxLine->createNewLine(new Item($dbh, $r['Item_Id'], $base), $r['Quantity']);
+				$taxLine->setSourceItemId($r['Source_Item_Id']);
+				$taxLine->setDescription($r['Description']);
+				$newTaxLines[] = $taxLine;
+			}
 		}
 
 		// The rounding remainder lands on the waive, so tax reduction + waive = the written-off amount exactly.
@@ -425,16 +446,22 @@ WHERE `pi`.`Invoice_Id` = :idInvoice" );
 		}
 
 		try {
-			// Retire the old tax lines; addLine() below folds their removal into the invoice amount and balance.
-			foreach ($taxRows as $r) {
-				$ilRs = new InvoiceLineRS();
-				EditRS::loadRow($r, $ilRs);
-				$ilRs->Deleted->setNewVal(1);
-				EditRS::update($dbh, $ilRs, [$ilRs->idInvoice_Line]);
-			}
+			if ($keepTax) {
+				foreach ($taxWaiveLines as $taxWaive) {
+					$this->addLine($dbh, $taxWaive, $user);
+				}
+			} else {
+				// Retire the old tax lines; addLine() below folds their removal into the invoice amount and balance.
+				foreach ($taxRows as $r) {
+					$ilRs = new InvoiceLineRS();
+					EditRS::loadRow($r, $ilRs);
+					$ilRs->Deleted->setNewVal(1);
+					EditRS::update($dbh, $ilRs, [$ilRs->idInvoice_Line]);
+				}
 
-			foreach ($newTaxLines as $taxLine) {
-				$this->addLine($dbh, $taxLine, $user);
+				foreach ($newTaxLines as $taxLine) {
+					$this->addLine($dbh, $taxLine, $user);
+				}
 			}
 
 			// Same item and line type as the checkout house waive.
