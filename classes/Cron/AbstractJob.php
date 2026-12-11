@@ -152,6 +152,16 @@ abstract class AbstractJob implements JobInterface
                         $trAttrs["style"] = "display:none;";
                     }
                     break;
+                case "checkbox":
+                    $input = HTMLInput::generateMarkup("", array_merge(["type" => "checkbox", "class" => "editParam", "data-name" => $name], ($val === "on" ? ["checked" => "checked"] : [])));
+                    if ($name == "attachExcel") {
+                        // Only for reports with an Excel export; Configure.js shows/hides the row when the report changes
+                        $trAttrs = ["class" => "jobParamAttachExcel"];
+                        if (!($reportObj instanceof ReportInterface && $reportObj->supportsExcel())) {
+                            $trAttrs["style"] = "display:none;";
+                        }
+                    }
+                    break;
                 case "reportFilters":
                     // The report's own filter selectors; Configure.js collects their values on save
                     $input = HTMLContainer::generateMarkup("div", ($reportObj instanceof ReportInterface ? $reportObj->makeSelectorsMkup() : ""), ["class" => "editParam hhk-flex hhk-flex-wrap", "data-name" => $name]);

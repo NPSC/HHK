@@ -34,6 +34,14 @@ class DailyOccupancyReport extends AbstractReport implements ReportInterface
         return false;
     }
 
+    /**
+     * Summary only: no Excel export
+     */
+    public function supportsExcel(): bool
+    {
+        return false;
+    }
+
     public function makeSummaryMkup(): string
     {
         $summaryData = $this->getMainSummaryData();

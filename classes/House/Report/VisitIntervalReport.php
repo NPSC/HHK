@@ -15,7 +15,6 @@ use HHK\Purchase\ValueAddedTax;
 use HHK\sec\Session;
 use HHK\sec\Labels;
 use HHK\SysConst\{GLTableNames, InvoiceStatus, ItemId, ItemPriceCode, ItemType, ResourceStatus, RoomRateCategories, VolMemberType};
-use HHK\TableLog\HouseLog;
 use Pdo\Mysql;
 
 
@@ -1564,7 +1563,7 @@ ORDER BY s.idVisit , s.Visit_Span");
     /**
      * Excel output keeps the old visit report's column types: money columns as numeric strings, dates as dates.
      */
-    public function downloadExcel(string $fileName = "VisitReport"):void {
+    protected function buildExcel(string $fileName = "VisitReport"): ExcelHelper {
 
         $uS = Session::getInstance();
 
@@ -1595,12 +1594,8 @@ ORDER BY s.idVisit , s.Visit_Span");
             }
         }
 
-        try {
-            $hdrStyle = $writer->getHdrStyle($colWidths);
-            $writer->writeSheetHeader('Sheet1', $header, $hdrStyle);
-        } catch (\Exception $e) {
-            $writer->download();
-        }
+        $hdrStyle = $writer->getHdrStyle($colWidths);
+        $writer->writeSheetHeader('Sheet1', $header, $hdrStyle);
 
         // body
         foreach ($rows as $r) {
@@ -1618,9 +1613,7 @@ ORDER BY s.idVisit , s.Visit_Span");
             $writer->writeSheetRow('Sheet1', $row);
         }
 
-        // Finish
-        HouseLog::logDownload($this->dbh, 'Visit Report', "Excel", "Visit Report for " . $this->filter->getReportStart() . " - " . $this->filter->getQueryEnd() . " downloaded", $uS->username);
-        $writer->download();
+        return $writer;
     }
 
 }

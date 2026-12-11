@@ -71,6 +71,11 @@ class EmailReportJob extends AbstractJob implements JobInterface{
             "label"=>"Filter Options",
             "type"=>"filterOpts",
             "required"=>false
+        ],
+        "attachExcel"=>[
+            "label"=>"Attach Excel File",
+            "type"=>"checkbox",
+            "required"=>false
         ]
     ];
 
@@ -334,6 +339,7 @@ class EmailReportJob extends AbstractJob implements JobInterface{
         $subject = (isset($this->params['subject']) ? $this->params['subject'] : '');
         $reportName = (isset($this->params['report']) ? (string) $this->params['report'] : '');
         $dateRange = (isset($this->params['dateRange']) && is_string($this->params['dateRange']) ? $this->params['dateRange'] : '');
+        $attachExcel = (isset($this->params['attachExcel']) && $this->params['attachExcel'] === 'on');
 
         $request = self::filterOptsRequest($this->params['filterOpts'] ?? []);
 
@@ -361,7 +367,11 @@ class EmailReportJob extends AbstractJob implements JobInterface{
             throw new RuntimeException($reportName . " does not take a date range");
         }
 
-        $result = $report->sendEmail($this->dbh, $emailAddress, $subject, $this->dryRun);
+        if ($attachExcel && !$report->supportsExcel()) {
+            throw new RuntimeException($reportName . " does not have an Excel file to attach");
+        }
+
+        $result = $report->sendEmail($this->dbh, $emailAddress, $subject, $this->dryRun, $attachExcel);
 
         if(isset($result['success'])){
             $this->logMsg = $result['success'];

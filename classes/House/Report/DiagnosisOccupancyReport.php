@@ -45,6 +45,14 @@ class DiagnosisOccupancyReport extends AbstractReport implements ReportInterface
         return false;
     }
 
+    /**
+     * Summary only: no Excel export
+     */
+    public function supportsExcel(): bool
+    {
+        return false;
+    }
+
     public function makeFields(): array
     {
         return array();

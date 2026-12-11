@@ -390,6 +390,12 @@ $(document).on('change', "#numAddrCalc", function(){
                 data = JSON.parse(data);
                 var mkup = '';
                 $.each(data, function (key, value) {
+                    if (key == "attachExcel") {
+                        if (value === "on") {
+                            mkup += '<div class="hhk-flex"><span class="mr-2"><strong>Attach Excel</strong>: </span><span>Yes</span></div>';
+                        }
+                        return;
+                    }
                     if (value.length > 0 || (typeof value === 'object' && value !== null)) {
                         if (key == "fieldSet" && cronLookups.inputSets[value] !== undefined) {
                             value = cronLookups.inputSets[value].Title;
@@ -743,6 +749,14 @@ $(document).on('change', "#numAddrCalc", function(){
                         } else {
                             $dateRangeRow.hide().find('.editParam[data-name=dateRange]').val('');
                         }
+
+                        // Excel attachment only for reports with an Excel export
+                        const $attachExcelRow = $row.find('tr.jobParamAttachExcel');
+                        if (data.supportsExcel) {
+                            $attachExcelRow.show();
+                        } else {
+                            $attachExcelRow.hide().find('.editParam[data-name=attachExcel]').prop('checked', false);
+                        }
                     },
                     error: function (xhr, textStatus, errorThrown) {
                         flagAlertMessage("Cron error: " + errorThrown, true);
@@ -784,7 +798,11 @@ $(document).on('change', "#numAddrCalc", function(){
             //get params
             row.find(".jobParams .editParam").each(function () {
                 let editParamName = $(this).data('name');
-                data.params[editParamName] = $(this).val();
+                if ($(this).is(':checkbox')) {
+                    data.params[editParamName] = ($(this).is(':checked') ? 'on' : '');
+                } else {
+                    data.params[editParamName] = $(this).val();
+                }
             });
 
             //filter opts

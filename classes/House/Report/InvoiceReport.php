@@ -1,6 +1,7 @@
 <?php
 namespace HHK\House\Report;
 
+use HHK\Excel\ExcelHelper;
 use DateTime;
 use HHK\HTMLControls\HTMLContainer;
 use HHK\HTMLControls\HTMLInput;
@@ -406,9 +407,9 @@ class InvoiceReport extends AbstractReport implements ReportInterface
         return $g;
     }
 
-    public function downloadExcel(string $fileName = "InvoiceReport"): void {
+    protected function buildExcel(string $fileName = "InvoiceReport"): ExcelHelper {
         $this->forExcel = true;
-        parent::downloadExcel($fileName);
+        return parent::buildExcel($fileName);
     }
 
     /**

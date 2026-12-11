@@ -1040,6 +1040,9 @@ function updateCronJob(\PDO $dbh, $idJob, $title, $type, array $params, $interva
                     if($paramTemplate[$k]['required'] && empty($v)){
                         $errors[] = $paramTemplate[$k]['label'] . " is required";
                     }
+                    if($paramTemplate[$k]['type'] == 'checkbox'){
+                        $params[$k] = ($v === 'on' ? 'on' : '');
+                    }
                     if(!empty($v)){
                         switch($paramTemplate[$k]['type']){
                             case 'select':
