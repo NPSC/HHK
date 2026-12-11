@@ -441,8 +441,30 @@ abstract class AbstractReport {
 
     }
 
+    /**
+     * House stylesheets the report markup's classes come from (ui-widget, hhk-flex, hhk-tdbox, mb-3, ...),
+     * relative to the HHK root directory.
+     */
+    const EMAIL_STYLESHEETS = [
+        'house/css/jqui/jquery-ui.min.css',
+        'house/css/house.css',
+        'css/bootstrap-grid.min.css',
+    ];
+
     public function generateEmailStyles():string {
-        return '
+
+        // Absolute paths: a cron job's working directory isn't the house directory
+        $rootDir = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR;
+        $siteCss = '';
+
+        foreach (self::EMAIL_STYLESHEETS as $sheet) {
+            $css = @file_get_contents($rootDir . $sheet);
+            if ($css !== false) {
+                $siteCss .= $css . "\n";
+            }
+        }
+
+        return '<style type="text/css">' . $siteCss . '</style>
 <style>
     p{
         margin:0;
