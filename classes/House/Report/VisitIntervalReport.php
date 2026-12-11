@@ -850,8 +850,8 @@ ORDER BY s.idVisit , s.Visit_Span");
                 $priceModel->setCreditDays($r['Rate_Glide_Credit'] + $piDays);
                 $fullCharge = $priceModel->amountCalculator($days, 0, RoomRateCategories::FullRateCategory, $uS->guestLookups['Static_Room_Rate'][$r['Rate_Code']][2], $gdays);
 
-                if ($adjRatio > 0) {
-                    // Only adjust when the charge will be more.
+                if ($adjRatio > 1) {
+                    // Only adjust when the charge will be more; a discount adjustment is part of the subsidy.
                     $fullCharge *= $adjRatio;
                 }
 
