@@ -1,6 +1,7 @@
 <?php
 use HHK\Exception\InvalidArgumentException;
 use HHK\House\GuestRegister\GuestRegister;
+use HHK\House\ResourceView;
 use HHK\sec\Session;
 use HHK\sec\WebInit;
 use HHK\SysConst\WebPageCode;
@@ -65,6 +66,10 @@ try {
             if (isset($_REQUEST["timezone"])) {
                 $timezone = htmlspecialchars(urldecode($_REQUEST["timezone"]));
             }
+
+            // Automatic cleaning cycle: set occupied rooms past their cleaning interval to dirty,
+            // so room statuses are current on every calendar load and refresh.
+            ResourceView::dirtyOccupiedRooms($dbh);
 
             $events = GuestRegister::getCalendarRescs($dbh, $start, $end, $timezone, $groupBy);
             break;
