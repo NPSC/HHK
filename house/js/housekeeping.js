@@ -510,7 +510,7 @@ $(document).ready(function () {
                         "order": [[7, 'desc']],
                         "pageLength": 50,
                         "lengthMenu": [25, 50, 100],
-                        "layout": { topStart: ['buttons', 'info'] },
+                        "layout": { top1Start: ['buttons'] },
                         "buttons": housekeeping.getDtBtns("Housekeeping - Cleaning Log"),
                     });
                 }else if(ui.newPanel.find("table#roomTable.dataTable").length > 0 || ui.newPanel.find("table#dirtyTable.dataTable").length > 0){
@@ -604,7 +604,9 @@ $(document).ready(function () {
         "deferRender": true,
         "columns": housekeeping.cgCols,
         rowGroup: {dataSrc: 'Group_Title'},
-        "layout": { topStart: ['buttons', 'info'] },
+        "layout": { 
+            top1Start: ['buttons']
+        },
         "buttons": housekeeping.getDtBtns("Housekeeping - All Rooms"),
         "drawCallback": function(settings, json){
             $('.ckdate').datepicker({
@@ -628,7 +630,7 @@ $(document).ready(function () {
         "deferRender": true,
         "columns": housekeeping.cgCols,
         rowGroup: {dataSrc: 'Group_Title'},
-        "layout": { topStart: ['buttons', 'info'] },
+        "layout": { top1Start: ['buttons'] },
         "buttons": housekeeping.getDtBtns("Housekeeping - Rooms Not Ready"),
         "drawCallback": function(settings, json){
             $('.ckdate').datepicker({
@@ -650,7 +652,7 @@ $(document).ready(function () {
         },
         "deferRender": true,
         "columns": housekeeping.outCols,
-        "layout": { topStart: ['buttons', 'info'] },
+        "layout": { top1Start: ['buttons'] },
         "buttons": housekeeping.getDtBtns("Housekeeping - " + labels.visitor + "s Checking Out - " + $.datepicker.formatDate("M d, yy", coDate)),
     });
     outTbl.buttons().container().appendTo("#ckout .tbl-btns");
@@ -662,7 +664,7 @@ $(document).ready(function () {
         },
         "deferRender": true,
         "columns": housekeeping.inCols,
-        "layout": { topStart: ['buttons', 'info'] },
+        "layout": { top1Start: ['buttons'] },
         "buttons": housekeeping.getDtBtns("Housekeeping - " + labels.visitor + "s Checking In - " + $.datepicker.formatDate("M d, yy", coDate)),
     });
 
