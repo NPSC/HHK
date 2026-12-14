@@ -343,11 +343,16 @@ class EmailReportJob extends AbstractJob implements JobInterface{
 
         $request = self::filterOptsRequest($this->params['filterOpts'] ?? []);
 
+        // AbstractReport moves 'selFld' to its own "<report>-selFld" column selector
+        $fieldSet = null;
         if(isset($this->params['fieldSet']) && $this->params['fieldSet'] != ''){
-            $fields = $this->getFields(intval($this->params['fieldSet']));
-            if(is_array($fields)){
-                $request['selFld'] = $fields;
+            $fieldSet = ReportFieldSet::getFieldSetForJob($this->dbh, intval($this->params['fieldSet']));
+
+            if ($fieldSet === null) {
+                throw new RuntimeException("Field set " . $this->params['fieldSet'] . " no longer exists");
             }
+
+            $request['selFld'] = $fieldSet['fields'];
         }
 
         // A cron session holds only the config categories Login::initHhkSession() loads; reports also need
@@ -360,6 +365,10 @@ class EmailReportJob extends AbstractJob implements JobInterface{
 
         if ($report === null) {
             throw new RuntimeException($reportName . " is not a valid report option");
+        }
+
+        if ($fieldSet !== null && $fieldSet['report'] !== $report->getInputSetReportName()) {
+            throw new RuntimeException("Field set " . $this->params['fieldSet'] . " is not a " . $reportName . " field set");
         }
 
         // Without a "Dates" option the report would quietly fall back to its default period
@@ -378,10 +387,5 @@ class EmailReportJob extends AbstractJob implements JobInterface{
         }elseif (isset($result['error'])){
             throw new RuntimeException($result['error']);
         }
-    }
-
-    protected function getFields(int $idFieldSet = 0){
-        $fieldSetResponse = ReportFieldSet::getFieldSet($this->dbh, $idFieldSet);
-        return (isset($fieldSetResponse["fieldSet"]["Fields"]) ? $fieldSetResponse["fieldSet"]["Fields"]: false);
     }
 }

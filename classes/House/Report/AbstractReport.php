@@ -59,6 +59,11 @@ abstract class AbstractReport {
      */
     public function __construct(\PDO $dbh, string $report = "", array $request = []){
 
+        // A scheduled job (EmailReportJob) can't know $report before the report is built, so it sends its field set's columns as 'selFld'
+        if (isset($request['selFld']) && !isset($request[$report . '-selFld'])) {
+            $request[$report . '-selFld'] = $request['selFld'];
+        }
+
         $this->dbh = $dbh;
         $this->request = $request;
         // subclasses may build their filter before calling parent::__construct()
