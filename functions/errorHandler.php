@@ -97,7 +97,6 @@ function buildPage($error, $success = false) {
             <?php echo JQ_UI_CSS; ?>
             <?php echo MULTISELECT_CSS; ?>
             <?php echo VENDOR_CSS; ?>
-            <?php echo NOTY_CSS; ?>
             <?php echo FAVICON; ?>
 
             <style>

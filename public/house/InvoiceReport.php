@@ -133,7 +133,6 @@ if ($useGlReport) {
         <?php echo JQ_UI_CSS; ?>
         <?php echo HOUSE_CSS; ?>
         <?php echo VENDOR_CSS; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo GRID_CSS; ?>
         <?php echo BOOTSTRAP_ICONS_CSS; ?>

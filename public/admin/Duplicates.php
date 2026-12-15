@@ -123,7 +123,7 @@ $filterCBs = HTMLContainer::generateMarkup("div",
         <title><?php echo $wInit->pageTitle; ?></title>
         <?php echo JQ_UI_CSS; ?>
         <?php echo DEFAULT_CSS; ?>
-        <?php echo NOTY_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
 

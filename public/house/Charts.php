@@ -237,7 +237,7 @@ if (filter_has_var(INPUT_POST, 'cmd')) {
 
         <?php echo FAVICON; ?>
         <?php echo GRID_CSS; ?>
-        <?php echo NOTY_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
 
         <?php echo VENDOR_JS; ?>

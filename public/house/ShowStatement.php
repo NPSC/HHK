@@ -287,7 +287,7 @@ if ($msg != '') {
         <?php echo HOUSE_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo CSSVARS; ?>
-        <?php echo NOTY_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo STATEMENT_CSS; ?>
         <?php echo BOOTSTRAP_ICONS_CSS; ?>

@@ -157,7 +157,7 @@ $diagnosisMarkup = $filter->diagnosisMarkup()->generateMarkup();
         <title><?php echo $pageTitle; ?></title>
         <?php echo JQ_UI_CSS; ?>
         <?php echo HOUSE_CSS; ?>
-        <?php echo NOTY_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo CSSVARS; ?>
         <style>

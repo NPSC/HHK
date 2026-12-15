@@ -225,7 +225,7 @@ ORDER BY `h`.`idPsg`, `na`.`Address_1`, `na`.`Address_2`";
         <?php echo JQ_UI_CSS; ?>
         <?php echo HOUSE_CSS; ?>
         <?php echo GRID_CSS; ?>
-        <?php echo NOTY_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
 
         <?php echo FAVICON; ?>

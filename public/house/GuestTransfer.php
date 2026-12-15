@@ -584,7 +584,6 @@ $btnGetRecords = HTMLInput::generateMarkup('Get HHK ' . Labels::getString('membe
         <?php echo JQ_UI_CSS; ?>
         <?php echo VENDOR_CSS; ?>
         <?php echo HOUSE_CSS; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <style>

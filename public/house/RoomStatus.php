@@ -177,7 +177,6 @@ if (isset($rescGroups[$uS->CalResourceGroupBy])) {
         <?php echo FAVICON; ?>
         <?php echo HOUSE_CSS; ?>
         <?php echo GRID_CSS; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo CSSVARS; ?>
 

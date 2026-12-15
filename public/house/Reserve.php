@@ -233,7 +233,6 @@ $resvObjEncoded = json_encode($resvAr);
         <?php echo HOUSE_CSS; ?>
         <?php echo DR_PICKER_CSS ?>
         <?php echo VENDOR_CSS; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo MULTISELECT_CSS; ?>
         <?php echo INCIDENT_CSS; ?>
         <?php echo UPPLOAD_CSS; ?>

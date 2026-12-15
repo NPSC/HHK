@@ -292,7 +292,6 @@ function getPieChartMarkup($title, $chartId, $width = "335", $height = "120") {
         <?php echo JQ_UI_CSS; ?>
         <?php echo VENDOR_CSS; ?>
         <?php echo FAVICON; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
 

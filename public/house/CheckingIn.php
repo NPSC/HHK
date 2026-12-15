@@ -195,7 +195,6 @@ $resvManagerOptionsEncoded = json_encode($resvManagerOptions);
         <?php echo HOUSE_CSS; ?>
         <?php echo DR_PICKER_CSS ?>
         <?php echo VENDOR_CSS; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo MULTISELECT_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
 		<?php echo UPPLOAD_CSS; ?>

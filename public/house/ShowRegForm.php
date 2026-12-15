@@ -288,7 +288,7 @@ $contrls = HTMLContainer::generateMarkup('div', $shoRegBtn . $shoStmtBtn . $regM
         <?php echo FAVICON; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
-        <?php echo NOTY_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo CSSVARS; ?>
         <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo ($uS->RegForm == 3 ? CUSTOM_REGFORM_CSS : ""); ?>

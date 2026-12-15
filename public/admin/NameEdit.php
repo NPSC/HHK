@@ -428,7 +428,6 @@ $alertMessage = $alertMsg->createMarkup();
         <?php echo DEFAULT_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo VENDOR_CSS; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo MULTISELECT_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo BOOTSTRAP_ICONS_CSS; ?>

@@ -742,7 +742,6 @@ $uS->guestId = $id;
         <?php echo MULTISELECT_CSS; ?>
         <?php echo HOUSE_CSS; ?>
         <?php echo VENDOR_CSS; ?>
-        <?php echo NOTY_CSS; ?>
         <?php echo INCIDENT_CSS; ?>
         <?php echo UPPLOAD_CSS; ?>
         <?php echo FAVICON; ?>
