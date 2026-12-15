@@ -63,6 +63,11 @@ class CurrentGuestReport extends AbstractReport implements ReportInterface {
         $this->filterMkup .= $this->getColSelectorMkup();
     }
 
+    public function usesTimePeriod(): bool
+    {
+        return false;
+    }
+
 
 
     /**

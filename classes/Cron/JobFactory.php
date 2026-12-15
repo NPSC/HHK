@@ -36,11 +36,17 @@ class JobFactory {
         }
 
         if(isset($row['Code'])){
+            $class = '\HHK\Cron\\' . $row['Code'];
+
+            // Job types come from gen_lookups, so a code can outlive (or predate) its class.
+            if(!class_exists($class) || !is_subclass_of($class, JobInterface::class)){
+                return new EmptyJob($dbh, $idJob);
+            }
+
             try{
-                $class = '\HHK\Cron\\' . $row['Code'];
-                $params = json_decode($row['Params'], true);
+                $params = json_decode($row['Params'] ?? '{}', true);
                 return new $class($dbh, $idJob, $params, $dryRun);
-            }catch(\Exception $e){
+            }catch(\Throwable $e){
                 return new EmptyJob($dbh, $idJob);
             }
         }else{

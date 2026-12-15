@@ -11,7 +11,6 @@ use HHK\Purchase\Item;
 use HHK\sec\Session;
 use HHK\sec\Labels;
 use HHK\SysConst\ItemId;
-use HHK\TableLog\HouseLog;
 
 /**
  * AdditionalChargesReport.php
@@ -40,6 +39,10 @@ class AdditionalChargesReport extends AbstractReport implements ReportInterface 
     protected string $discountLabel;
 
 
+    public static function getEmailReportTitle(): ?string {
+        return 'Additional Charges';
+    }
+
     public function __construct(\PDO $dbh, array $request = []){
         $uS = Session::getInstance();
         $this->addnlChargeLabel = (new Item($dbh, ItemId::AddnlCharge))->getDescription() . 's';
@@ -52,8 +55,8 @@ class AdditionalChargesReport extends AbstractReport implements ReportInterface 
         $this->demogs = Common::readGenLookupsPDO($dbh, 'Demographics');
         $this->additionalCharges = array_merge($this->formatGenLookup(Common::readGenLookupsPDO($dbh, 'Addnl_Charge'), $this->addnlChargeLabel), $this->formatGenLookup(Common::readGenLookupsPDO($dbh, 'House_Discount'), $this->discountLabel));
 
-        if (filter_has_var(INPUT_POST, 'selAdditionalCharges')) {
-            $this->selectedAdditionalCharges = filter_input(INPUT_POST, 'selAdditionalCharges', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_REQUIRE_ARRAY);
+        if (ReportInput::has('selAdditionalCharges')) {
+            $this->selectedAdditionalCharges = ReportInput::get('selAdditionalCharges', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_REQUIRE_ARRAY);
             if($this->selectedAdditionalCharges[0] == ""){
                 unset($this->selectedAdditionalCharges[0]);
             }
@@ -156,7 +159,9 @@ class AdditionalChargesReport extends AbstractReport implements ReportInterface 
                 }
             }
 
-            $whCharges = " AND `il`.`description` IN (" . implode(', ', $chargePh) . ")";
+            if (count($chargePh) > 0) {
+                $whCharges = " AND `il`.`description` IN (" . implode(', ', $chargePh) . ")";
+            }
         }
 
 
@@ -167,6 +172,7 @@ class AdditionalChargesReport extends AbstractReport implements ReportInterface 
     CONCAT(`v`.`idVisit`, '-', `v`.`Span`) AS `idVisit`,
     `v`.`idVisit` AS `visitId`,
     `v`.`Span` AS `Span`,
+    `i`.`idInvoice` AS `idInvoice`,
     IFNULL(`p`.`idName`, '') AS `pId`,
     IFNULL(`hs`.`idPsg`, '') AS `idPsg`,
     IFNULL(`p`.`Name_Last`, '') AS `Name_Last`,
@@ -245,18 +251,21 @@ WHERE `i`.`Deleted` = 0 AND " . $whDates . $whBilling . $whDiags . $whCharges . 
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
             $patientIds = array();
             $visitIds = array();
+            $invoiceIds = array();
             $totalBilled = 0.00;
-            
+
             foreach ($rows as $row){
                 $patientIds[] = $row["pId"];
                 $visitIds[] = $row["visitId"] . "-" . $row["Span"];
+                $invoiceIds[] = $row["idInvoice"];
                 $totalBilled+= $row["Invoice_Amount"];
             }
 
             $patientIds = array_unique($patientIds);
             $visitIds = array_unique($visitIds);
+            $invoiceIds = array_unique($invoiceIds);
 
-            $this->statsArray = ["TotalPatientsServed" => count($patientIds), "TotalBilled"=>$totalBilled, "patientIds"=>$patientIds, "visitIds"=>$visitIds];
+            $this->statsArray = ["TotalPatientsServed" => count($patientIds), "TotalBilled"=>$totalBilled, "patientIds"=>$patientIds, "visitIds"=>$visitIds, "invoiceIds"=>$invoiceIds];
         }
 
         return $this->statsArray;
@@ -264,10 +273,14 @@ WHERE `i`.`Deleted` = 0 AND " . $whDates . $whBilling . $whDiags . $whCharges . 
 
     public function makeFilterMkup():void{
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-        $this->filterMkup .= (count($this->filter->billingAgents) > 0 ? $this->filter->billingAgentMarkup()->generateMarkup() : '');
-        $this->filterMkup .= (count($this->additionalCharges) > 0 ? $this->getAdditionalChargesMarkup()->generateMarkup() : '');
-        $this->filterMkup .= (count($this->filter->diagnoses) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return (count($this->filter->billingAgents) > 0 ? $this->filter->billingAgentMarkup()->generateMarkup() : '')
+            . (count($this->additionalCharges) > 0 ? $this->getAdditionalChargesMarkup()->generateMarkup() : '')
+            . (count($this->filter->diagnoses) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
     }
 
     public function makeFields():array{
@@ -344,7 +357,7 @@ WHERE `i`.`Deleted` = 0 AND " . $whDates . $whBilling . $whDiags . $whCharges . 
         }
 
         $totalsMkup = "";
-        $totalsMkup .= $this->generateSummaryTable($this->addnlChargeLabel, $this->getAdditionalChargeCounts())->generateMarkup(['class'=>'mx-2 mb-2']);
+        $totalsMkup .= $this->generateSummaryTable($this->addnlChargeLabel . '/' . $this->discountLabel, $this->getAdditionalChargeCounts())->generateMarkup(['class'=>'mx-2 mb-2']);
         
 
         foreach($this->colSelector->getFilteredFields() as $fld){
@@ -403,43 +416,38 @@ WHERE `i`.`Deleted` = 0 AND " . $whDates . $whBilling . $whDiags . $whCharges . 
     }
 
     protected function getAdditionalChargeCounts(){
-        $visitIds = $this->getStats()["visitIds"];
+        // Count lines on the invoices the report lists, so every report filter
+        // (dates, billing agent, diagnosis, charge/discount) applies here too.
+        $invoiceIds = $this->getStats()["invoiceIds"];
 
-        $params = [':itemAddnlCharge' => ItemId::AddnlCharge];
+        if (count($invoiceIds) == 0) {
+            return [];
+        }
 
-        $visitPh = [];
-        if(count($visitIds) == 0){
-            $visitPh[] = ':vid0';
-            $params[':vid0'] = 'null';
-        }else{
-            foreach($visitIds as $i=>$v){
-                $ph = ':vid' . $i;
-                $visitPh[] = $ph;
-                $params[$ph] = $v;
+        $params = [':itemAddnlCharge' => ItemId::AddnlCharge, ':itemDiscount' => ItemId::Discount];
+
+        $invoicePh = [];
+        foreach (array_values($invoiceIds) as $i => $id) {
+            $ph = ':inv' . $i;
+            $invoicePh[] = $ph;
+            $params[$ph] = $id;
+        }
+
+        $chargePh = [];
+        foreach ($this->selectedAdditionalCharges as $i => $d) {
+            if ($d != '' && isset($this->additionalCharges[$d])) {
+                $ph = ':chg' . $i;
+                $chargePh[] = $ph;
+                $params[$ph] = $this->additionalCharges[$d]["Description"];
             }
         }
 
-        $selectedCharges = $this->selectedAdditionalCharges;
-        $whCharges = "";
-        if(count($selectedCharges) > 0){
-            $chargePh = [];
-            foreach($selectedCharges as $i => $d){
-                if ($d != '' && isset($this->additionalCharges[$d])) {
-                    $ph = ':chg' . $i;
-                    $chargePh[] = $ph;
-                    $params[$ph] = $this->additionalCharges[$d]["Description"];
-                }
-            }
-
-            $whCharges = " AND `il`.`description` IN (" . implode(', ', $chargePh) . ")";
-        }
+        $whCharges = (count($chargePh) > 0 ? " AND `il`.`description` IN (" . implode(', ', $chargePh) . ")" : "");
 
         $query = 'SELECT `il`.`description`, SUM(`il`.`Quantity`) AS `count` FROM `invoice_line` `il`
-JOIN `invoice` `i` ON `il`.`Invoice_Id` = `i`.`idInvoice`
-JOIN `visit` `v` ON `i`.`Order_Number` = `v`.`idVisit` AND `i`.`Suborder_Number` = `v`.`Span`
-WHERE `il`.`Item_Id` = :itemAddnlCharge AND
+WHERE `il`.`Item_Id` IN (:itemAddnlCharge, :itemDiscount) AND
 `il`.`Deleted` = 0 AND
-CONCAT(`v`.`idVisit`, "-", `v`.`Span`) IN (' . implode(', ', $visitPh) .') ' . $whCharges . '
+`il`.`Invoice_Id` IN (' . implode(', ', $invoicePh) . ')' . $whCharges . '
 GROUP BY `il`.`Description`';
 
         $stmt = $this->dbh->prepare($query);
@@ -637,7 +645,7 @@ GROUP BY `de`.`description` ORDER BY `de`.`Order` ASC, `de`.`Code` ASC
         $writer->writeSheetRow("Zip Codes", ["Total","","",$total], ['font-style'=>'bold']);
     }
 
-    public function downloadExcel(string $fileName = "HHKReport"):void {
+    protected function buildExcel(string $fileName = "HHKReport"): ExcelHelper {
 
         $uS = Session::getInstance();
         $writer = new ExcelHelper($fileName);
@@ -658,7 +666,7 @@ GROUP BY `de`.`description` ORDER BY `de`.`Order` ASC, `de`.`Code` ASC
         $this->getResultSet();
 
         //summary sheet
-        $this->generateExcelSummaryTable($this->addnlChargeLabel, $this->getAdditionalChargeCounts(), $writer);
+        $this->generateExcelSummaryTable($this->addnlChargeLabel . '/' . $this->discountLabel, $this->getAdditionalChargeCounts(), $writer);
 
         foreach($this->colSelector->getFilteredFields() as $fld){
             if($fld[1] == "Age"){
@@ -689,8 +697,6 @@ GROUP BY `de`.`description` ORDER BY `de`.`Order` ASC, `de`.`Code` ASC
             $writer->writeSheetRow("Raw Data", $row);
         }
 
-        HouseLog::logDownload($this->dbh, $this->reportTitle, "Excel", $this->reportTitle . " for " . $this->filter->getReportStart() . " - " . $this->filter->getReportEnd() . " downloaded", $uS->username);
-
-        $writer->download();
+        return $writer;
     }
 }

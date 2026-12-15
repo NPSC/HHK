@@ -53,7 +53,7 @@ SELECT `hs`.*, `r`.`idReservation`,
 	IFNULL(`r`.`Actual_Arrival`, `r`.`Expected_Arrival`) AS 'arrival',
     (CASE
 		WHEN `r`.`Status` = 's' THEN 10
-        WHEN `r`.`Status` IN ('c', 'c1', 'c2', 'c3', 'c4', 'ns', 'td') THEN 0
+        WHEN `r`.`Status` IN (SELECT `Code` FROM `lookups` WHERE `Category` = 'ReservStatus' AND `Type` = 'c') THEN 0
         ELSE 5
     END) AS 'order'
 FROM `hospital_stay` `hs`

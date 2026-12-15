@@ -15,7 +15,6 @@ use HHK\Purchase\ValueAddedTax;
 use HHK\sec\Session;
 use HHK\sec\Labels;
 use HHK\SysConst\{GLTableNames, InvoiceStatus, ItemId, ItemPriceCode, ItemType, ResourceStatus, RoomRateCategories, VolMemberType};
-use HHK\TableLog\HouseLog;
 use Pdo\Mysql;
 
 
@@ -59,6 +58,10 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
     protected array $totalCatNites = [];
     protected array $categories = [];
     protected array $rateTitles = [];
+
+    public static function getEmailReportTitle(): ?string {
+        return 'Visits';
+    }
 
     public function __construct(\PDO $dbh, array $request = [])
     {
@@ -128,6 +131,7 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
 
         $fields[] = [$pgTitles, $pgFields, '', '', 's', '', []];
 
+        $fields[] = ['Additional ' . $labels->getString('MemberType', 'visitor', 'Guest') . 's', 'Additional_Guests', '', '', 's', '', []];
 
         $fields[] = [$labels->getString('MemberType', 'patient', 'Patient'), 'idPatient', 'checked', '', 's', '', []];
         $fields[] = [$labels->getString('MemberType', 'patient', 'Patient') . ' Phone', 'pa_phone', '', '', 's', '', []];
@@ -287,13 +291,13 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
     public function makeFilterMkup():void {
 
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-
-        if (count($this->filter->getHospitals()) > 1) {
-            $this->filterMkup .= $this->filter->hospitalMarkup()->generateMarkup();
-        }
-
-        $this->filterMkup .= $this->filter->resourceGroupsMarkup()->generateMarkup();
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return (count($this->filter->getHospitals()) > 1 ? $this->filter->hospitalMarkup()->generateMarkup() : '')
+            . $this->filter->resourceGroupsMarkup()->generateMarkup();
     }
 
     protected function makeExtraButtonsMkup(): string {
@@ -468,7 +472,13 @@ class VisitIntervalReport extends AbstractReport implements ReportInterface {
     IFNULL(`nph`.`Phone_Num`,'') as 'pg_phone',
     IFNULL(`ne`.`Email`,'') as 'pg_email',
     IFNULL(`npp`.`Phone_Num`,'') as 'pa_phone',
-    IFNULL(`npe`.`Email`,'') as 'pa_email'
+    IFNULL(`npe`.`Email`,'') as 'pa_email',
+    ifnull((select group_concat(concat_ws(' ', nullif(ag.Name_First, ''), nullif(ag.Name_Last, '')), ifnull(concat(' (', agr.Description, ')'), '') order by ag.Name_Last, ag.Name_First separator ', ')
+        from name ag
+            left join name_guest agng on ag.idName = agng.idName and agng.idPsg = hs.idPsg
+            left join gen_lookups agr on agr.`Table_Name` = 'Patient_Rel_Type' and agr.`Code` = agng.Relationship_Code
+        where ag.idName in (select s.idName from stays s where s.idVisit = v.idVisit and s.`Status` not in ('p', 'c') and s.idName != v.idPrimaryGuest)),
+            '') as `Additional_Guests`
 
 from
     visit v
@@ -839,8 +849,8 @@ ORDER BY s.idVisit , s.Visit_Span");
                 $priceModel->setCreditDays($r['Rate_Glide_Credit'] + $piDays);
                 $fullCharge = $priceModel->amountCalculator($days, 0, RoomRateCategories::FullRateCategory, $uS->guestLookups['Static_Room_Rate'][$r['Rate_Code']][2], $gdays);
 
-                if ($adjRatio > 0) {
-                    // Only adjust when the charge will be more.
+                if ($adjRatio > 1) {
+                    // Only adjust when the charge will be more; a discount adjustment is part of the subsidy.
                     $fullCharge *= $adjRatio;
                 }
 
@@ -1553,7 +1563,7 @@ ORDER BY s.idVisit , s.Visit_Span");
     /**
      * Excel output keeps the old visit report's column types: money columns as numeric strings, dates as dates.
      */
-    public function downloadExcel(string $fileName = "VisitReport"):void {
+    protected function buildExcel(string $fileName = "VisitReport"): ExcelHelper {
 
         $uS = Session::getInstance();
 
@@ -1584,12 +1594,8 @@ ORDER BY s.idVisit , s.Visit_Span");
             }
         }
 
-        try {
-            $hdrStyle = $writer->getHdrStyle($colWidths);
-            $writer->writeSheetHeader('Sheet1', $header, $hdrStyle);
-        } catch (\Exception $e) {
-            $writer->download();
-        }
+        $hdrStyle = $writer->getHdrStyle($colWidths);
+        $writer->writeSheetHeader('Sheet1', $header, $hdrStyle);
 
         // body
         foreach ($rows as $r) {
@@ -1607,9 +1613,7 @@ ORDER BY s.idVisit , s.Visit_Span");
             $writer->writeSheetRow('Sheet1', $row);
         }
 
-        // Finish
-        HouseLog::logDownload($this->dbh, 'Visit Report', "Excel", "Visit Report for " . $this->filter->getReportStart() . " - " . $this->filter->getQueryEnd() . " downloaded", $uS->username);
-        $writer->download();
+        return $writer;
     }
 
 }

@@ -1,7 +1,7 @@
 <?php
 namespace HHK\Tables;
 
-use HHK\Tables\Fields\{DB_Field, DbStrSanitizer, DbDateSanitizer};
+use HHK\Tables\Fields\{DB_Field, DbStrSanitizer, DbIntSanitizer, DbDateSanitizer};
 
 /**
  * LookupsRS.php
@@ -26,6 +26,7 @@ class LookupsRS extends AbstractTableRS {
     public DB_Field $Show;  // varchar(4) NOT NULL DEFAULT '',
     public DB_Field $Type;  // varchar(255) NOT NULL DEFAULT '',
     public DB_Field $Other; // varchar(255) NOT NULL DEFAULT '',
+    public DB_Field $Order; // int(11) NOT NULL DEFAULT 0,
     public DB_Field $Timestamp;   // timestamp NULL DEFAULT CURRENT_TIMESTAMP,
 
 
@@ -38,6 +39,7 @@ class LookupsRS extends AbstractTableRS {
         $this->Show = new DB_Field("Show", "", new DbStrSanitizer(4), TRUE, TRUE);
         $this->Type = new DB_Field("Type", "", new DbStrSanitizer(255), TRUE, TRUE);
         $this->Other = new DB_Field("Other", "", new DbStrSanitizer(255), TRUE, TRUE);
+        $this->Order = new DB_Field("Order", 0, new DbIntSanitizer(), TRUE, TRUE);
         $this->Timestamp = new DB_Field("Timestamp", NULL, new DbDateSanitizer("Y-m-d H:i:s"), FALSE);
         parent::__construct($TableName);
 

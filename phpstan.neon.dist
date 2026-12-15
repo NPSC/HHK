@@ -6,6 +6,12 @@ parameters:
         - admin
         - house
         - install
+        - api
+        - auth
+        - conf
+        - tests
+        - index.php
+        - phpstan-dba-bootstrap.php
     ignoreErrors:
         -
             identifier: property.notFound

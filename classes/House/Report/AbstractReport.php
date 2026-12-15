@@ -5,6 +5,7 @@ namespace HHK\House\Report;
 use HHK\HTMLControls\HTMLContainer;
 use HHK\HTMLControls\HTMLInput;
 use HHK\Notification\Mail\HHKMailer;
+use PHPMailer\PHPMailer\PHPMailer;
 use HHK\sec\Session;
 use HHK\HTMLControls\HTMLTable;
 use HHK\Excel\ExcelHelper;
@@ -57,6 +58,11 @@ abstract class AbstractReport {
      * @param array $request
      */
     public function __construct(\PDO $dbh, string $report = "", array $request = []){
+
+        // A scheduled job (EmailReportJob) can't know $report before the report is built, so it sends its field set's columns as 'selFld'
+        if (isset($request['selFld']) && !isset($request[$report . '-selFld'])) {
+            $request[$report . '-selFld'] = $request['selFld'];
+        }
 
         $this->dbh = $dbh;
         $this->request = $request;
@@ -187,7 +193,10 @@ abstract class AbstractReport {
 
         $this->rendered = true;
 
-        return HTMLContainer::generateMarkup('form', HTMLContainer::generateMarkup("div", $this->generateSummaryMkup() . $tbl->generateMarkup(array('id'=>'tbl' . $this->inputSetReportName . 'rpt', 'class'=>'display', 'style'=>'width:100%;')), array('class'=>"ui-widget ui-widget-content ui-corner-all hhk-tdbox", 'id'=>'hhk-reportWrapper')), array('autocomplete'=>'off'));
+        // Summary-only reports (no columns, eg. DailyOccupancyReport) get no empty table
+        $tblMkup = (count($this->filteredFields) > 0 ? $tbl->generateMarkup(array('id'=>'tbl' . $this->inputSetReportName . 'rpt', 'class'=>'display', 'style'=>'width:100%;')) : '');
+
+        return HTMLContainer::generateMarkup('form', HTMLContainer::generateMarkup("div", $this->generateSummaryMkup() . $tblMkup, array('class'=>"ui-widget ui-widget-content ui-corner-all hhk-tdbox", 'id'=>'hhk-reportWrapper')), array('autocomplete'=>'off'));
     }
 
     /**
@@ -437,8 +446,30 @@ abstract class AbstractReport {
 
     }
 
+    /**
+     * House stylesheets the report markup's classes come from (ui-widget, hhk-flex, hhk-tdbox, mb-3, ...),
+     * relative to the HHK root directory.
+     */
+    const EMAIL_STYLESHEETS = [
+        'house/css/jqui/jquery-ui.min.css',
+        'house/css/house.css',
+        'css/bootstrap-grid.min.css',
+    ];
+
     public function generateEmailStyles():string {
-        return '
+
+        // Absolute paths: a cron job's working directory isn't the house directory
+        $rootDir = dirname(__DIR__, 3) . DIRECTORY_SEPARATOR;
+        $siteCss = '';
+
+        foreach (self::EMAIL_STYLESHEETS as $sheet) {
+            $css = @file_get_contents($rootDir . $sheet);
+            if ($css !== false) {
+                $siteCss .= $css . "\n";
+            }
+        }
+
+        return '<style type="text/css">' . $siteCss . '</style>
 <style>
     p{
         margin:0;
@@ -484,7 +515,20 @@ abstract class AbstractReport {
 ';
     }
 
-    public function downloadExcel(string $fileName = "HHKReport"):void {
+    /**
+     * Whether the report has an Excel export, so a scheduled email can attach it
+     */
+    public function supportsExcel(): bool {
+        return true;
+    }
+
+    /**
+     * Build the report's Excel workbook, for download or as an email attachment
+     *
+     * @param string $fileName
+     * @return ExcelHelper
+     */
+    protected function buildExcel(string $fileName = "HHKReport"): ExcelHelper {
 
         $uS = Session::getInstance();
         $writer = new ExcelHelper($fileName);
@@ -521,6 +565,14 @@ abstract class AbstractReport {
         
         $this->writeExcelFooter($writer);
 
+        return $writer;
+    }
+
+    public function downloadExcel(string $fileName = "HHKReport"):void {
+
+        $uS = Session::getInstance();
+        $writer = $this->buildExcel($fileName);
+
         HouseLog::logDownload($this->dbh, $this->reportTitle, "Excel", $this->reportTitle . " for " . $this->filter->getReportStart() . " - " . $this->filter->getReportEnd() . " downloaded", $uS->username);
 
         $writer->download();
@@ -534,7 +586,17 @@ abstract class AbstractReport {
         return HTMLContainer::generateMarkup("div", $emTbl->generateMarkup(), array("id"=>"em" . $this->inputSetReportName . "RptDialog", "class"=>"emRptDialog", "style"=>"display:none;"));
     }
 
-    public function sendEmail(\PDO $dbh, string $emailAddress = "", string $subject = "", bool $cronDryRun = false): array{
+    /**
+     * Email the report to one or more comma separated addresses
+     *
+     * @param \PDO $dbh
+     * @param string $emailAddress
+     * @param string $subject
+     * @param bool $cronDryRun build everything, but don't send
+     * @param bool $attachExcel attach the report's Excel file (see supportsExcel())
+     * @return array ["success"=>msg] or ["error"=>msg]
+     */
+    public function sendEmail(\PDO $dbh, string $emailAddress = "", string $subject = "", bool $cronDryRun = false, bool $attachExcel = false): array{
         $uS = Session::getInstance();
 
         $errors = array();
@@ -582,11 +644,18 @@ abstract class AbstractReport {
                 $mail->Subject = $subject;
 
                 $mail->msgHTML($body);
+
+                // Built after the body, so a report's Excel formatting (eg. InvoiceReport::$forExcel) can't change the email
+                if ($attachExcel) {
+                    $fileName = $this->excelAttachmentName();
+                    $mail->addStringAttachment($this->buildExcel($fileName)->writeToString(), $fileName . '.xlsx', PHPMailer::ENCODING_BASE64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                }
+
                 if($cronDryRun == false){
                     $mail->send();
-                    return array("success"=>"Email sent to " . $emailAddress . " successfully");
+                    return array("success"=>"Email sent to " . $emailAddress . " successfully" . ($attachExcel ? " with Excel attachment" : ""));
                 }else{
-                    return array("success"=>"Email would be sent to " . $emailAddress);
+                    return array("success"=>"Email would be sent to " . $emailAddress . ($attachExcel ? " with Excel attachment" : ""));
                 }
 
             }catch(\Exception $e){
@@ -595,6 +664,23 @@ abstract class AbstractReport {
 
         }
         return [];
+    }
+
+    /**
+     * File name (without extension) for an emailed Excel attachment: the report's email title, then its period
+     * if it has one (eg. GuestCensus_2026-11-01_to_2026-11-30)
+     */
+    protected function excelAttachmentName(): string {
+        $name = preg_replace('/[^A-Za-z0-9]+/', '', ucwords(ExcelHelper::convertString(static::getEmailReportTitle() ?? $this->reportTitle)));
+
+        if ($this->usesTimePeriod() && isset($this->filter) && $this->filter->getReportStart() != '') {
+            $name .= '_' . date('Y-m-d', strtotime($this->filter->getReportStart()));
+            if ($this->filter->getReportEnd() != '' && $this->filter->getReportEnd() != $this->filter->getReportStart()) {
+                $name .= '_to_' . date('Y-m-d', strtotime($this->filter->getReportEnd()));
+            }
+        }
+
+        return ($name == '' ? 'HHKReport' : $name);
     }
 
     protected function actions(\PDO $dbh, array $request):void{
@@ -652,6 +738,30 @@ abstract class AbstractReport {
      */
     public function getFilterOpts(): array {
         return $this->filterOpts;
+    }
+
+    /**
+     * The report's filter selectors (hospitals, diagnoses, statuses...), without the time period
+     * or column chooser.  makeFilterMkup() places them on the report page; the Email Report job
+     * shows them so a scheduled report can be filtered the same way.  None by default.
+     */
+    public function makeSelectorsMkup(): string {
+        return '';
+    }
+
+    /**
+     * Whether the report uses its time period filter.  Reports showing only current data return false.
+     */
+    public function usesTimePeriod(): bool {
+        return true;
+    }
+
+    /**
+     * Whether a scheduled job can set this report's time period to a date range, which needs
+     * the filter's "Dates" calendar option.
+     */
+    public function supportsDateRange(): bool {
+        return $this->usesTimePeriod() && isset($this->filter->getCalendarOptions()[ReportFilter::DATES]);
     }
 
     /**

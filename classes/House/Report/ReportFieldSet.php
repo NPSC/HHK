@@ -100,6 +100,29 @@ class ReportFieldSet {
 
     }
 
+    /**
+     * A field set by id, whoever created it.  For a scheduled job (EmailReportJob): it runs as "JobScheduler",
+     * so getFieldSet() would not find the personal set the job's creator picked.
+     *
+     * @param \PDO $dbh
+     * @param int $idFieldSet
+     * @return array{report: string, fields: array<string>}|null null if there is no such set
+     */
+    public static function getFieldSetForJob(\PDO $dbh, int $idFieldSet): ?array {
+
+        $stmt = $dbh->prepare("SELECT `Report`, `Fields` FROM `report_field_sets` WHERE `idFieldSet` = :idFieldSet");
+        $stmt->execute([":idFieldSet" => $idFieldSet]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return null;
+        }
+
+        $fields = json_decode((string) $row["Fields"], true);
+
+        return ['report' => (string) $row["Report"], 'fields' => (is_array($fields) ? array_map('strval', array_values($fields)) : [])];
+    }
+
     public static function createFieldSet(\PDO $dbh, string $report, string $title, $fields = [], $global = FALSE){
 
         $uS = Session::getInstance();

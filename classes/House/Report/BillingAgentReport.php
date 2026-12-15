@@ -36,6 +36,10 @@ class BillingAgentReport extends AbstractReport implements ReportInterface {
     public array $selectedBillingAgentNames;
 
 
+    public static function getEmailReportTitle(): ?string {
+        return 'Billing Agents';
+    }
+
     public function __construct(\PDO $dbh, array $request = []){
         $uS = Session::getInstance();
 
@@ -45,8 +49,8 @@ class BillingAgentReport extends AbstractReport implements ReportInterface {
 
         $this->demogs = Common::readGenLookupsPDO($dbh, 'Demographics');
         $this->billingAgents = $this->loadBillingAgents($dbh);
-        if (filter_has_var(INPUT_POST, 'selBillingAgents')) {
-            $this->selectedBillingAgents = filter_input(INPUT_POST, 'selBillingAgents', FILTER_SANITIZE_NUMBER_INT, FILTER_REQUIRE_ARRAY);
+        if (ReportInput::has('selBillingAgents')) {
+            $this->selectedBillingAgents = ReportInput::get('selBillingAgents', FILTER_SANITIZE_NUMBER_INT, FILTER_REQUIRE_ARRAY);
             if($this->selectedBillingAgents[0] == ""){
                 unset($this->selectedBillingAgents[0]);
             }
@@ -223,8 +227,12 @@ WHERE `i`.`Deleted` = 0 AND " . $whDates . $whBilling . " GROUP BY `v`.`idVisit`
 
     public function makeFilterMkup():void{
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-        $this->filterMkup .= $this->getBillingAgentMarkup()->generateMarkup();
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return $this->getBillingAgentMarkup()->generateMarkup();
     }
 
     public function makeFields():array{

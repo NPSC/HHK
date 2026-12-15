@@ -662,8 +662,14 @@ class HouseServices {
             }
         }
 
-        $dataArray['success'] = $reply;
-        $dataArray['error'] = $payResult?->getErrorMessage() ?? ($paymentManager->result ?: 'No unpaid invoice was selected, or it has already been paid.');
+        $dataArray['success'] = $paymentManager->waiveMessage . $reply;
+
+        if (is_null($payResult) && $paymentManager->waiveMessage != '') {
+            // The house waive paid the invoice off; there was nothing left to charge.
+            $dataArray['error'] = '';
+        } else {
+            $dataArray['error'] = $payResult?->getErrorMessage() ?? ($paymentManager->result ?: 'No unpaid invoice was selected, or it has already been paid.');
+        }
 
         return $dataArray;
     }

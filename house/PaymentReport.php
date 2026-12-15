@@ -190,9 +190,6 @@ if (isset($_POST['btnHere']) || isset($_POST['btnExcel'])) {
     $filter->loadSelectedPaymentGateways();
 
     $queryParams = [];
-    $whDates = " AND (CASE WHEN `lp`.`Payment_Status` = 'r' THEN DATE(`lp`.`Payment_Last_Updated`) ELSE DATE(`lp`.`Payment_Date`) END) < DATE(:queryEnd) AND (CASE WHEN `lp`.`Payment_Status` = 'r' THEN DATE(`lp`.`Payment_Last_Updated`) ELSE DATE(`lp`.`Payment_Date`) END) >= DATE(:reportStart) ";
-    $queryParams[':queryEnd'] = $filter->getQueryEnd();
-    $queryParams[':reportStart'] = $filter->getReportStart();
 
     $endDT = new DateTime($end);
     $endDT->sub(new DateInterval('P1D'));
@@ -212,6 +209,10 @@ if (isset($_POST['btnHere']) || isset($_POST['btnExcel'])) {
 
     } else {
 
+        // Dates - only bound when the date clause is part of the query
+        $whDates = " AND (CASE WHEN `lp`.`Payment_Status` = 'r' THEN DATE(`lp`.`Payment_Last_Updated`) ELSE DATE(`lp`.`Payment_Date`) END) < DATE(:queryEnd) AND (CASE WHEN `lp`.`Payment_Status` = 'r' THEN DATE(`lp`.`Payment_Last_Updated`) ELSE DATE(`lp`.`Payment_Date`) END) >= DATE(:reportStart) ";
+        $queryParams[':queryEnd'] = $filter->getQueryEnd();
+        $queryParams[':reportStart'] = $filter->getReportStart();
 
         // Hospitals
         $whHosp = '';

@@ -27,6 +27,16 @@ interface ReportInterface {
     public function makeFilterOptsMkup(): string;
 
     /**
+     * Filter selectors without the time period or column chooser (see AbstractReport::makeSelectorsMkup())
+     */
+    public function makeSelectorsMkup(): string;
+
+    /**
+     * Whether a scheduled job can set the report's time period to a date range
+     */
+    public function supportsDateRange(): bool;
+
+    /**
      * Build your summary content, (wrapper + logo will be added by AbstractReport::generateSummaryMkup()). If you'd also like to add a stats box, set $this->statsMkup in here
      *
      * @return string
@@ -35,7 +45,12 @@ interface ReportInterface {
 
     public function getInputSetReportName() :string;
 
-    public function sendEmail(\PDO $dbh, string $emailAddress, string $subject, bool $dryRun): array;
+    public function sendEmail(\PDO $dbh, string $emailAddress, string $subject, bool $dryRun, bool $attachExcel = false): array;
+
+    /**
+     * Whether the report has an Excel export, so a scheduled email can attach it
+     */
+    public function supportsExcel(): bool;
 
     /**
      * Label for this report in the Email Report cron job's report list, or null to leave it out.

@@ -9,6 +9,7 @@ use HHK\Payment\PaymentSvcs;
 use HHK\Payment\Invoice\Invoice;
 use HHK\Payment\Invoice\InvoiceLine\{HoldInvoiceLine, OneTimeInvoiceLine, RecurringInvoiceLine, ReimburseInvoiceLine, TaxInvoiceLine};
 use HHK\Purchase\{CurrentAccount, Item, ValueAddedTax};
+use HHK\SysConst\AccountingBasis;
 use HHK\SysConst\ExcessPay;
 use HHK\SysConst\ItemId;
 use HHK\SysConst\ItemPriceCode;
@@ -40,6 +41,12 @@ class PaymentManager {
      * @var string
      */
     public $result = '';
+
+    /**
+     * What any invoice house waives did, for the reply message.
+     * @var string
+     */
+    public string $waiveMessage = '';
     /**
      * Amount refunded to guest
      * @var float
@@ -390,6 +397,26 @@ class PaymentManager {
         // Include other invoices?
         $unpaidInvoices = $this->pmp->getInvoicesToPay();
 
+        // House waive what is left of any invoice after this payment, before it is combined or paid.
+        $waives = $this->pmp->getInvoiceWaives();
+        $keepTax = ($uS->AccountingBasis == AccountingBasis::Accrual);  // cash basis reduces the tax instead
+
+        foreach ($unpaidInvoices as $u) {
+
+            if (isset($waives[$u->getInvoiceNumber()])) {
+
+                try {
+                    $waived = $u->waiveBalance($dbh, $uS->username, $waives[$u->getInvoiceNumber()], $keepTax);
+                    $this->waiveMessage .= 'Invoice ' . $u->getInvoiceNumber() . ': $' . number_format($waived, 2) . ' waived by the House.  ';
+                } catch (PaymentException $ex) {
+                    // Take no payment rather than one the payor did not agree to.
+                    $this->result = $ex->getMessage();
+                    $this->invoice = NULL;
+                    return $this->invoice;
+                }
+            }
+        }
+
         if (count($unpaidInvoices) > 0) {
 
             if ($this->invoice === null) {
@@ -560,6 +587,14 @@ class PaymentManager {
 
                 // Make the payment
                 $payResult = PaymentSvcs::payAmount($dbh, $this->invoice, $this->pmp, $postBackPage);
+
+                if (!$payResult instanceof PaymentResult) {
+                    $payResult = new PaymentResult(0, 0, 0);
+                    $payResult->setStatus(PaymentResult::ERROR);
+                    $payResult->setReplyMessage('Payment Error = no result from the payment processor.  ' . $this->result);
+                    return $payResult;
+                }
+
                 if (strlen($payResult->getDisplayMessage() . $this->result) > 0) {
                     $payResult->setReplyMessage($payResult->getDisplayMessage() . '  ' . $this->result);
                 }

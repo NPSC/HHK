@@ -10,7 +10,6 @@ use HHK\sec\Labels;
 use HHK\sec\Session;
 use HHK\SysConst\ItemId;
 use HHK\SysConst\VolMemberType;
-use HHK\TableLog\HouseLog;
 
 /**
  * ItemReport.php
@@ -32,6 +31,10 @@ use HHK\TableLog\HouseLog;
 class ItemReport extends AbstractReport implements ReportInterface {
 
     protected float $reportTotal = 0.0;
+
+    public static function getEmailReportTitle(): ?string {
+        return 'Items';
+    }
 
     public function __construct(\PDO $dbh, array $request = []){
         $uS = Session::getInstance();
@@ -112,10 +115,14 @@ class ItemReport extends AbstractReport implements ReportInterface {
 
     public function makeFilterMkup(): void {
         $this->filterMkup .= $this->filter->timePeriodMarkup()->generateMarkup();
-        $this->filterMkup .= $this->filter->invoiceStatusMarkup()->generateMarkup();
-        $this->filterMkup .= $this->filter->itemsMarkup()->generateMarkup();
-        $this->filterMkup .= (count($this->filter->getDiagnoses()) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
+        $this->filterMkup .= $this->makeSelectorsMkup();
         $this->filterMkup .= $this->getColSelectorMkup();
+    }
+
+    public function makeSelectorsMkup(): string {
+        return $this->filter->invoiceStatusMarkup()->generateMarkup()
+            . $this->filter->itemsMarkup()->generateMarkup()
+            . (count($this->filter->getDiagnoses()) > 0 ? $this->filter->diagnosisMarkup()->generateMarkup() : '');
     }
 
     public function makeQuery(): void {
@@ -301,7 +308,7 @@ where $whDeleted $whDates $whItem and il.Item_Id != " . ItemId::InvoiceDue . " $
         }
     }
 
-    public function downloadExcel(string $fileName = "ItemReport"): void {
+    protected function buildExcel(string $fileName = "ItemReport"): ExcelHelper {
 
         $uS = Session::getInstance();
         $writer = new ExcelHelper($fileName);
@@ -334,9 +341,7 @@ where $whDeleted $whDates $whItem and il.Item_Id != " . ItemId::InvoiceDue . " $
             $writer->writeSheetRow("Sheet1", $row);
         }
 
-        HouseLog::logDownload($this->dbh, $this->reportTitle, "Excel", $this->reportTitle . " for " . $this->filter->getReportStart() . " - " . $this->filter->getReportEnd() . " downloaded", $uS->username);
-
-        $writer->download();
+        return $writer;
     }
 
     public function makeSummaryMkup(): string {
