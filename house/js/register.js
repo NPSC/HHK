@@ -1459,7 +1459,7 @@ $(document).ready(function () {
 
         eventDidMount: function (info) {
 
-            if (hindx === undefined || hindx === 0 || info.event.extendedProps.idHosp === undefined || info.event.extendedProps.idAssoc == hindx || info.event.extendedProps.idHosp == hindx) {
+            if (hindx === undefined || hindx === 0 || !Array.isArray(info.event.extendedProps.filterIds) || info.event.extendedProps.filterIds.some(function (id) { return id == hindx; })) {
 
                 let resource = calendar.getResourceById("id-" + info.event.extendedProps.idResc);
 
@@ -1541,8 +1541,9 @@ $(document).ready(function () {
             $(".hhk-alert").hide();
             $('.btnHosp').removeClass("hospActive");
             $(this).addClass("hospActive");
-            hindx = parseInt($(this).data('id'), 10);
-            if (isNaN(hindx))
+            // ids are hospital ids, demographic codes or calendar status codes
+            hindx = $(this).data('id');
+            if (hindx === undefined || hindx === '' || hindx == 0)
                 hindx = 0;
             calendar.refetchEvents();
             //$(this).css('border', 'solid 3px black').css('font-size', '120%');

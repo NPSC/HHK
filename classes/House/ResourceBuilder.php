@@ -427,7 +427,7 @@ ORDER BY `t`.`List_Order`;");
                     ) : ''
                 ) .
 
-                ($type == GlTypeCodes::HA || $type == GlTypeCodes::CA || ($type == GlTypeCodes::Demographics && ($uS->RibbonColor == $tableName || $uS->RibbonBottomColor == $tableName))
+                ($type == GlTypeCodes::HA || $type == GlTypeCodes::CA
                     ? HTMLTable::makeTd(
                         HTMLInput::generateMarkup(
                             ($type == GlTypeCodes::CA ? self::formatChargeAmount($tableName, $d[2]) : $d[2]),
@@ -459,7 +459,8 @@ ORDER BY `t`.`List_Order`;");
         if ($type != GlTypeCodes::U && $type != GlTypeCodes::m) {
             // new entry row
 
-            $colspan = ($type == GLTypeCodes::Demographics ? 5 : ($tableName == RESERV_STATUS_TABLE_NAME ? 3 : 2));
+            $newRibbonMkup = ($type == GlTypeCodes::Demographics && !$isChecklist ? self::makeRibbonColorMkup($type, $tableName, [0, '', '', 'Attributes' => '']) : '');
+            $colspan = ($newRibbonMkup != '' ? 2 : ($type == GLTypeCodes::Demographics ? 5 : ($tableName == RESERV_STATUS_TABLE_NAME ? 3 : 2)));
 
             $tbl->addBodyTr(
                 HTMLTable::makeTd(
@@ -472,6 +473,7 @@ ORDER BY `t`.`List_Order`;");
                 . ($type == GlTypeCodes::HA || $type == GlTypeCodes::CA ?
                     HTMLTable::makeTd(HTMLInput::generateMarkup('', ['size' => '10', 'style' => 'text-align:right;', 'name' => 'txtDiagAmt[0]']
                         + ($type == GlTypeCodes::CA ? ['class' => 'hhk-chargeAmt', 'data-sign' => self::chargeAmountSign($tableName)] : []))) : '')
+                . $newRibbonMkup
                 . HTMLTable::makeTd('New', ['colspan' => $colspan])
             );
         }
@@ -703,6 +705,17 @@ ORDER BY `t`.`List_Order`;");
                     $glRs->Substitute->setNewVal($aText);
                     $glRs->Type->setNewVal($type);
                     $glRs->Order->setNewVal($orderNumber);
+
+                    if (isset($postLookups['txtDiagFontColor'][0]) && isset($postLookups['txtDiagBkColor'][0])) {
+                        $newAttributes = [
+                            "fontColor" => $postLookups['txtDiagFontColor'][0],
+                            "backgroundColor" => $postLookups['txtDiagBkColor'][0],
+                        ];
+                        if (isset($postLookups['txtDiagIconClass'][0])) {
+                            $newAttributes["iconClass"] = $postLookups['txtDiagIconClass'][0];
+                        }
+                        $glRs->Attributes->setNewVal(json_encode($newAttributes));
+                    }
 
                     EditRS::insert($dbh, $glRs);
 

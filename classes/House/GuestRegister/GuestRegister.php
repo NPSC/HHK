@@ -4,6 +4,7 @@ namespace HHK\House\GuestRegister;
 
 use HHK\Checklist;
 use HHK\Common;
+use HHK\HTMLControls\HTMLContainer;
 use HHK\House\ResourceView;
 use HHK\sec\Labels;
 use HHK\sec\Session;
@@ -956,9 +957,9 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
             foreach ($hospitals as $h) {
 
                 $this->ribbonColors[$h['idHospital']] = array(
-                    't' => trim(strtolower($h['Text_Color'])),
-                    'b' => trim(strtolower($h['Background_Color']))
-
+                    't' => trim(strtolower($h['Text_Color'] ?? '')),
+                    'b' => trim(strtolower($h['Background_Color'] ?? '')),
+                    'title' => $h['Title']
                 );
             }
 
@@ -969,7 +970,8 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
                 if ($d["Attributes"] && $attributes = json_decode($d["Attributes"], true)) {
                     $this->ribbonColors[$d[0]] = array(
                         't' => isset($attributes["fontColor"]) ? trim(strtolower($attributes["fontColor"])) : "#ffffff",
-                        'b' => isset($attributes["backgroundColor"]) ? trim(strtolower($attributes["backgroundColor"])) : 'transparent'
+                        'b' => isset($attributes["backgroundColor"]) ? trim(strtolower($attributes["backgroundColor"])) : 'transparent',
+                        'title' => $d[1]
                     );
                 } else if ($d[2] != '') {
 
@@ -978,12 +980,14 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
 
                     $this->ribbonColors[$d[0]] = array(
                         't' => trim(strtolower($splits[0])),
-                        'b' => isset($splits[1]) ? trim(strtolower($splits[1])) : 'transparent'
+                        'b' => isset($splits[1]) ? trim(strtolower($splits[1])) : 'transparent',
+                        'title' => $d[1]
                     );
                 } else {
                     $this->ribbonColors[$d[0]] = array(
                         't' => "#ffffff",
-                        'b' => ($uS->DefaultCalEventColor != '' ? $uS->DefaultCalEventColor : "#3788d8")
+                        'b' => ($uS->DefaultCalEventColor != '' ? $uS->DefaultCalEventColor : "#3788d8"),
+                        'title' => $d[1]
                     );
                 }
             }
@@ -1027,7 +1031,7 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
         $hospitals = array(0 => array('Title' => '', 'idHospital' => 0, 'Background_Color' => 'blue', 'Text_Color' => 'white'));
         $this->noAssocId = 0;
 
-        $hstmt = $dbh->query("Select IF(status='r', concat(Title, ' (Retired)'), Title) as Title, idHospital, Reservation_Style as Background_Color, Stay_Style as Text_Color from hospital;"); // where `Status` = 'a'
+        $hstmt = $dbh->query("Select IF(status='r', concat(Title, ' (Retired)'), Title) as Title, idHospital, Reservation_Style as Background_Color, Stay_Style as Text_Color, if(`Hide` = 0 and `Status` = 'a', 0, 1) as `Hide` from hospital order by Title asc;"); // where `Status` = 'a'
 
         foreach ($hstmt->fetchAll(\PDO::FETCH_ASSOC) as $h) {
 
@@ -1057,6 +1061,7 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
                 // Use Demographics colors
                 $s['backgroundColor'] = $this->ribbonColors[$r[$uS->RibbonColor]]['b'];
                 $s['textColor'] = $this->ribbonColors[$r[$uS->RibbonColor]]['t'];
+                $s['filterIds'] = [$r[$uS->RibbonColor]];
 
             } else if (isset($this->ribbonColors[$r['idHospital']])) {
 
@@ -1068,6 +1073,11 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
                 } else {
                     $s['backgroundColor'] = $this->ribbonColors[$r['idHospital']]['b'];
                     $s['textColor'] = $this->ribbonColors[$r['idHospital']]['t'];
+                }
+
+                if (strtolower($uS->RibbonColor) == 'hospital') {
+                    // A hospital filter button matches the hospital or the association.
+                    $s['filterIds'] = [$r['idHospital'], $r['idAssociation']];
                 }
             } else if ($uS->RibbonColor == "Calendar_Status_Colors") {
 
@@ -1089,36 +1099,47 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
                 if (isset($r["Visit_Status"]) && in_array($r["Visit_Status"], [VisitStatus::CheckedOut, VisitStatus::ChangeRate, VisitStatus::NewSpan]) == false && $expectedDeparture instanceof \DateTimeInterface && $departureDiffDays == 0) { //checking out today
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckingOutToday]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckingOutToday]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckingOutToday];
                 } else if (isset($r["Visit_Status"]) && in_array($r["Visit_Status"], [VisitStatus::CheckedOut, VisitStatus::ChangeRate, VisitStatus::NewSpan]) == false && $expectedDeparture instanceof \DateTimeInterface && $departureDiffDays < 0) { //checked in past expected departure
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckedInPastExpectedDepart]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckedInPastExpectedDepart]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckedInPastExpectedDepart];
                 } else if (isset($r["Visit_Status"]) && in_array($r["Visit_Status"], [VisitStatus::CheckedOut, VisitStatus::ChangeRate, VisitStatus::NewSpan]) == false && $expectedDeparture instanceof \DateTimeInterface && $departureDiffDays == 1) { //checking out tomorrow
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckingOutTomorrow]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckingOutTomorrow]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckingOutTomorrow];
                 } else if (isset($r["Visit_Status"]) && $r["Visit_Status"] == VisitStatus::CheckedIn) { //checked in
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckedIn]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckedIn]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckedIn];
                 } else if (isset($r["Status"]) && $r["Status"] == 'a' && $expectedArrival instanceof \DateTimeInterface && $arrivalDiffDays == 0) { //arriving today
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInToday]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInToday]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckingInToday];
                 } else if (isset($r["Status"]) && $r["Status"] == 'a' && $expectedArrival instanceof \DateTimeInterface && $arrivalDiffDays == 1) { //arriving tomorrow
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInTomorrow]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInTomorrow]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckingInTomorrow];
                 } else if (isset($r["Status"]) && $r["Status"] == 'a' && $expectedArrival instanceof \DateTimeInterface && $arrivalDiffDays > 1) { //arriving in future
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInFuture]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInFuture]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckingInFuture];
                 } else if (isset($r["Status"]) && $r["Status"] == 'a' && $expectedArrival instanceof \DateTimeInterface && $arrivalDiffDays < 0) { //arriving in past (but not checked in)
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInPast]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckingInPast]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckingInPast];
                 } else if (isset($r["Status"]) && $r["Status"] == 'w') { //waitlist
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::Waitlist]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::Waitlist]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::Waitlist];
                 } else if (isset($r["Status"]) && $r["Status"] == 'uc') {
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::Unconfirmed]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::Unconfirmed]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::Unconfirmed];
                 } else if (isset($r["Visit_Status"]) && in_array($r["Visit_Status"], [VisitStatus::CheckedOut, VisitStatus::ChangeRate, VisitStatus::NewSpan])) { //checked out
                     $s['backgroundColor'] = $this->ribbonColors[CalendarStatusColors::CheckedOut]['b'];
                     $s['textColor'] = $this->ribbonColors[CalendarStatusColors::CheckedOut]['t'];
+                    $s['filterIds'] = [CalendarStatusColors::CheckedOut];
                 }
             }
         }
@@ -1183,6 +1204,66 @@ where DATE(ru.Start_Date) <= DATE('" . $endDate->format('Y-m-d') . "') and ifnul
             }
         }
 
+    }
+
+    /**
+     * Calendar filter buttons, one per ribbon color (hospital, demographic or calendar status).
+     *
+     * Each button's data-id matches the filterIds set on events by setRibbonColors().
+     */
+    public function getRibbonColorMkup(\PDO $dbh): string
+    {
+        $uS = Session::getInstance();
+
+        if ($uS->RibbonColor == '') {
+            return '';
+        }
+
+        $hospitals = $this->getHospitals($dbh);
+        $this->getRibbonColors($dbh, $hospitals);
+        $ribbonColors = $this->ribbonColors;
+
+        if (strtolower($uS->RibbonColor) == 'hospital') {
+            // drop the placeholder, (None) and hidden or retired hospitals
+            unset($ribbonColors[0], $ribbonColors[$this->noAssocId]);
+
+            foreach ($hospitals as $idHosp => $hosp) {
+                if (isset($hosp['Hide']) && $hosp['Hide'] == 1) {
+                    unset($ribbonColors[$idHosp]);
+                }
+            }
+        }
+
+        if (count($ribbonColors) < 2) {
+            return '';
+        }
+
+        $leftArrow = '<div class="d-md-none d-flex" style="align-items:center"><span class="ui-icon ui-icon-triangle-1-w"></span></div>';
+        $rightArrow = '<div class="d-md-none d-flex" style="align-items:center"><span class="ui-icon ui-icon-triangle-1-e"></span></div>';
+
+        // All button
+        $buttons = HTMLContainer::generateMarkup('button', 'All', ['class' => 'btnHosp hospActive', 'data-id' => 0]);
+
+        foreach ($ribbonColors as $k => $color) {
+
+            if (strtolower($color['b']) == 'transparent') {
+                continue;
+            }
+
+            $style = 'background-color: ' . ($color['b'] != '' ? $color['b'] : ($uS->DefaultCalEventColor != '' ? $uS->DefaultCalEventColor : 'var(--fc-event-bg-color,#3788d8)')) . ';';
+
+            if ($color['t'] != '') {
+                $style .= 'color: ' . $color['t'] . ';';
+            } else if ($uS->DefCalEventTextColor != '') {
+                $style .= 'color: ' . $uS->DefCalEventTextColor . ';';
+            }
+
+            $title = htmlspecialchars(htmlspecialchars_decode($color['title'] ?? '', ENT_QUOTES), ENT_QUOTES);
+
+            $buttons .= HTMLContainer::generateMarkup('button', $title, ['class' => 'btnHosp', 'data-id' => $k, 'style' => $style]);
+        }
+
+        return HTMLContainer::generateMarkup("div", HTMLContainer::generateMarkup("div", $leftArrow . HTMLContainer::generateMarkup("div", $buttons, ["id" => "hospBtns"]) . $rightArrow, ["class" => "d-flex"]), ["id" => "hospBtnWrapper"]);
     }
 
     protected function isHexColor(string $color)

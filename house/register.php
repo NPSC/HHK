@@ -4,6 +4,7 @@ use HHK\Common;
 use HHK\Excel\ExcelHelper;
 use HHK\Exception\RuntimeException;
 use HHK\History;
+use HHK\House\GuestRegister\GuestRegister;
 use HHK\House\OperatingHours;
 use HHK\House\Report\PaymentReport;
 use HHK\House\Report\ReportFilter;
@@ -215,7 +216,7 @@ $waitlist = HTMLContainer::generateMarkup('h3', '<span>' . $labels->getString('r
         . HTMLContainer::generateMarkup('div', "<table id='waitlist' class='display' style='width:100%;'cellpadding='0' cellspacing='0' border='0'></table>", ['id' => 'divwaitlist']);
 
 
-// Hospital Selector
+// Show hospital names on the calendar when there's more than one
 $stmth = $dbh->prepare("SELECT `idHospital`, `Title`, `Reservation_Style`, `Stay_Style` FROM `hospital` WHERE `Status` = 'a' AND `Title` != '(None)' AND `Hide` = 0 ORDER BY `Title` ASC");
 $stmth->execute();
 
@@ -223,41 +224,8 @@ if ($stmth->rowCount() > 1) {
     $shoHosptialName = TRUE;
 }
 
-if ($stmth->rowCount() > 1 && (strtolower($uS->RibbonBottomColor) == 'hospital' || strtolower($uS->RibbonColor) == 'hospital')) {
-
-    $hospLabel = HTMLContainer::generateMarkup('span', $labels->getString('hospital', 'hospital', 'Hospital') . ': ');
-
-    $leftArrow = '<div class="d-md-none d-flex" style="align-items:center"><span class="ui-icon ui-icon-triangle-1-w"></span></div>';
-    $rightArrow = '<div class="d-md-none d-flex" style="align-items:center"><span class="ui-icon ui-icon-triangle-1-e"></span></div>';
-
-    // All button
-    $colorKey = HTMLContainer::generateMarkup('button', 'All', ['class' => 'btnHosp hospActive', 'data-id' => 0]);
-
-    while ($r = $stmth->fetch(\PDO::FETCH_ASSOC)) {
-
-    	if (strtolower($r['Reservation_Style']) != 'transparent') {
-
-	        $attrs = ['class' => 'btnHosp', 'data-id' => $r['idHospital']];
-	        $attrs['style'] = '';
-	        if($r['Reservation_Style'] != ''){
-	            $attrs['style'] .= 'background-color:' . $r['Reservation_Style'] . ';';
-	        }else if($uS->DefaultCalEventColor){
-	            $attrs['style'] .= 'background-color: ' . $uS->DefaultCalEventColor . ';';
-	        }else{
-	            $attrs['style'] .= 'background-color: var(--fc-event-bg-color,#3788d8);';
-	        }
-	        if($r['Stay_Style'] != ''){
-	            $attrs['style'] .= 'color:' . $r['Stay_Style'] . ';';
-	        }else if($uS->DefCalEventTextColor){
-	            $attrs['style'] .= 'color:' . $uS->DefCalEventTextColor . ';';
-	        }
-
-	        $colorKey .= HTMLContainer::generateMarkup('button', $r['Title'], $attrs);
-    	}
-    }
-
-    $colorKey = HTMLContainer::generateMarkup("div", HTMLContainer::generateMarkup("div", $leftArrow . HTMLContainer::generateMarkup("div", $colorKey, ["id" => "hospBtns"]) . $rightArrow, ["class" => "d-flex"]), ["id" => "hospBtnWrapper"]);
-}
+// Calendar filter buttons, by whatever sets the ribbon color
+$colorKey = (new GuestRegister())->getRibbonColorMkup($dbh);
 
 
 // Calendar View density
