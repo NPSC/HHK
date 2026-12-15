@@ -519,7 +519,6 @@ $(document).ready(
 						$('div#dchgPw').find("#otpForm").hide();
 						$('#dchgPw').dialog("option", "title", "User Settings");
 						$('#dchgPw').dialog("option", "closeOnEscape", true);
-						$('#dchgPw').dialog("option", "dialogClass", '');
 						$('#dchgPw').dialog("option", "buttons", chPwButtons);
 						$('#dchgPw').dialog('open');
 						$('#txtOldPw').focus();

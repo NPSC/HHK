@@ -14,7 +14,7 @@ import * as bootstrap from "bootstrap";
 window.bootstrap = bootstrap;
 
 // jQuery UI and widgets that attach to window.jQuery
-import "jquery-ui-dist/jquery-ui.js";
+import "jquery-ui/dist/jquery-ui.js";
 // Pre-3.0.0 build from GitHub (not on npm); the local multiselect CSS matches it.
 import "./vendor/jquery.multiselect.min.js";
 // jSignature signature pads ($.fn.jSignature)

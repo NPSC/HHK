@@ -170,8 +170,7 @@ $(document).ready(function () {
 	$('.hhk-tooltip').tooltip({
 		classes : {
 			"ui-tooltip" : "ui-corner-all loginErrorTip"
-		},
-		tooltipClass: "loginErrorTip"
+		}
 	});
 	
 	$('.hhk-tooltip').on("mouseenter", function (e) {

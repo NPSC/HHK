@@ -392,7 +392,7 @@ $(document).ready(function () {
                     $('#divUploadForm button').button();
                     $('#divUploadForm input[type=submit]').button();
                     if(changeEventData && changeEventData.docCode){
-                    	$('#regTabDiv').find('li.ui-tab[aria-selected=false] #docTab-' + changeEventData.docCode).click();
+                    	$('#regTabDiv').find('li.ui-tabs-tab[aria-selected=false] #docTab-' + changeEventData.docCode).click();
                     }
                 }
             });
