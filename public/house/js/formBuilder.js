@@ -877,347 +877,7 @@
 				}
 			],
 			disabledAttrs: ['access', 'name'],
-			typeUserAttrs: {
-				header: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					},
-				},
-				button: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					}
-				},
-				text: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					},
-					hhkField: {
-						label: "HHK Field",
-						className: 'hhk-formbuilder-readonly',
-						value: "",
-						readonly: "readonly",
-						description: "Data entered into this field correspond to this field in HHK"
-					}
-				},
-				number: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					},
-					hhkField: {
-						label: "HHK Field",
-						className: 'hhk-formbuilder-readonly',
-						value: "",
-						readonly: "readonly",
-						description: "Data entered into this field correspond to this field in HHK"
-					}
-				},
-				select: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					dataSource: {
-						label: 'Data Source',
-						multiple: false,
-						options: options.dataSources
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					},
-					hhkField: {
-						label: "HHK Field",
-						className: 'hhk-formbuilder-readonly',
-						value: "",
-						readonly: "readonly",
-						description: "Data entered into this field correspond to this field in HHK"
-					}
-				},
-				date: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					},
-					validation: {
-						label: 'Validation Rule',
-						multiple: false,
-						options: {
-							'': '',
-							'lessThanToday': "Date must be in the past",
-							'greaterThanToday': "Date must be in the future"
-						}
-					},
-					hhkField: {
-						label: "HHK Field",
-						className: 'hhk-formbuilder-readonly',
-						value: "",
-						readonly: "readonly",
-						description: "Data entered into this field correspond to this field in HHK"
-					}
-				},
-				paragraph: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					}
-				},
-				textarea: {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					},
-					hhkField: {
-						label: "HHK Field",
-						className: 'hhk-formbuilder-readonly',
-						value: "",
-						readonly: "readonly",
-						description: "Data entered into this field correspond to this field in HHK"
-					}
-				},
-				"radio-group": {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					}
-				},
-				"checkbox-group": {
-					width: {
-						label: 'Field Width',
-						multiple: false,
-						options: {
-							'col-md-12': '12 of 12 Columns (100%)',
-							'col-md-11': '11 of 12 Columns (91%)',
-							'col-md-10': '10 of 12 Columns (83%)',
-							'col-md-9': '9 of 12 Columns (75%)',
-							'col-md-8': '8 of 12 Columns (66%)',
-							'col-md-7': '7 of 12 Columns (58%)',
-							'col-md-6': '6 of 12 Columns (50%)',
-							'col-md-5': '5 of 12 Columns (41%)',
-							'col-md-4': '4 of 12 Columns (33%)',
-							'col-md-3': '3 of 12 Columns (25%)',
-							'col-md-2': '2 of 12 Columns (16%)',
-							'col-md-1': '1 of 12 Column (8%)',
-						},
-						value: 'col-md-12'
-					},
-					group: {
-						label: 'Group',
-						multiple: false,
-						options: {
-							'': '',
-							'guest': 'Guest (used with Add Guest button)'
-						}
-					}
-				}
-			},
+			typeUserAttrs: buildTypeUserAttrs(options.dataSources),
 			disabledActionButtons: ['data', 'save', 'clear'],
 			layoutTemplates: {
 				default: function (field, label, help, data) {
@@ -1411,6 +1071,94 @@ House Staff`,
 		options.patientDemogFields = patientDemogFields;
 		options.guestDemogFields = guestDemogFields;
 
+	}
+
+	/**
+	 * Extra field attributes for the form builder's field edit panels.
+	 *
+	 * formBuilder (3.13+) looks these up by "type-subtype" when a field has a
+	 * subtype (header-h3, text-tel, textarea-textarea, date-date, ...) and by
+	 * plain "type" only when it has none, always merging in "*" first. Forms
+	 * saved by earlier versions carry subtypes such as "text" and "textarea",
+	 * and newer versions save date and number fields as date-date and
+	 * number-number, so each attribute is registered under the type and under
+	 * every type-subtype key; anything missing is dropped from the field's data
+	 * on the next save.
+	 */
+	function buildTypeUserAttrs(dataSources) {
+		const width = {
+			label: 'Field Width',
+			multiple: false,
+			options: {
+				'col-md-12': '12 of 12 Columns (100%)',
+				'col-md-11': '11 of 12 Columns (91%)',
+				'col-md-10': '10 of 12 Columns (83%)',
+				'col-md-9': '9 of 12 Columns (75%)',
+				'col-md-8': '8 of 12 Columns (66%)',
+				'col-md-7': '7 of 12 Columns (58%)',
+				'col-md-6': '6 of 12 Columns (50%)',
+				'col-md-5': '5 of 12 Columns (41%)',
+				'col-md-4': '4 of 12 Columns (33%)',
+				'col-md-3': '3 of 12 Columns (25%)',
+				'col-md-2': '2 of 12 Columns (16%)',
+				'col-md-1': '1 of 12 Column (8%)',
+			},
+			value: 'col-md-12'
+		};
+		const group = {
+			label: 'Group',
+			multiple: false,
+			options: {
+				'': '',
+				'guest': 'Guest (used with Add Guest button)'
+			}
+		};
+		const hhkField = {
+			label: "HHK Field",
+			className: 'hhk-formbuilder-readonly',
+			value: "",
+			readonly: "readonly",
+			description: "Data entered into this field correspond to this field in HHK"
+		};
+
+		// type: [subtypes, attributes]
+		const perType = {
+			text: [['text', 'password', 'email', 'color', 'tel'], {hhkField: hhkField}],
+			textarea: [['textarea', 'tinymce', 'quill'], {hhkField: hhkField}],
+			number: [['number', 'range'], {hhkField: hhkField}],
+			select: [[], {
+				dataSource: {
+					label: 'Data Source',
+					multiple: false,
+					options: dataSources
+				},
+				hhkField: hhkField
+			}],
+			date: [['date', 'time', 'datetime-local'], {
+				validation: {
+					label: 'Validation Rule',
+					multiple: false,
+					options: {
+						'': '',
+						'lessThanToday': "Date must be in the past",
+						'greaterThanToday': "Date must be in the future"
+					}
+				},
+				hhkField: hhkField
+			}],
+		};
+
+		// Width and Group go on every field type.
+		const attrs = {'*': {width: width, group: group}};
+
+		for (const [type, [subtypes, typeAttrs]] of Object.entries(perType)) {
+			attrs[type] = typeAttrs;
+			for (const subtype of subtypes) {
+				attrs[type + '-' + subtype] = typeAttrs;
+			}
+		}
+
+		return attrs;
 	}
 
 	function setUpDataSources(options) {

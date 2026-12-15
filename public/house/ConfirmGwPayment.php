@@ -69,7 +69,7 @@ $finalPage = $houseUrl . $transferPageStr . (count($forwardPageParms) > 0 ? '?' 
         <meta charset="UTF-8">
         <title></title>
 
-        <script type="text/javascript" src="<?php echo JQ_JS ?>"></script>
+        <?php echo VENDOR_JS; ?>
 
  <script type="text/javascript">
     var forwardURL = '<?php echo $finalPage; ?>';

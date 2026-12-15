@@ -582,7 +582,7 @@ $btnGetRecords = HTMLInput::generateMarkup('Get HHK ' . Labels::getString('membe
         <title><?php echo $pageTitle; ?></title>
         <?php echo FAVICON; ?>
         <?php echo JQ_UI_CSS; ?>
-        <?php echo DT3_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo HOUSE_CSS; ?>
         <?php echo NOTY_CSS; ?>
         <?php echo GRID_CSS; ?>
@@ -590,19 +590,14 @@ $btnGetRecords = HTMLInput::generateMarkup('Get HHK ' . Labels::getString('membe
         <style>
             #aLoginLink:hover {background-color: #337a8e; }
         </style>
-        <script type="text/javascript" src="<?php echo JQ_JS ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_UI_JS ?>"></script>
-        <script type="text/javascript" src="<?php echo DT3_JS; ?>"></script>
+        <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
-        <script type="text/javascript" src="<?php echo MOMENT_JS ?>"></script>
         <script type="text/javascript" src="<?php echo CREATE_AUTO_COMPLETE_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo PRINT_AREA_JS ?>"></script>
-        <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo API_LOG_VIEWER_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo GUESTTRANSFER_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
 
         <script stype="text/javascript">
             $(document).ready(function(){

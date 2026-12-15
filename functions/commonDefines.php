@@ -35,9 +35,13 @@ HHK\Debug\DebugBarSupport::bootstrap();
 
 define('JSV', '?v=' . HHK\SysConst\CodeVersion::BUILD);
 
+// Third-party libraries (jQuery, jQuery UI, DataTables, Bootstrap, toastr, ...), built by Vite
+// from resources/js/vendor.js into public/build (npm run build).
+define('VENDOR_JS', HHK\Vite\Vite::script('resources/js/vendor.js'));
+define('VENDOR_CSS', HHK\Vite\Vite::css());
+
 // Page header links and scripts
 define('JQ_UI_CSS', '<link href="css/jqui/jquery-ui.min.css' . JSV . '" rel="stylesheet" type="text/css" />');
-define('DT3_CSS', '<link href="../css/datatables3.min.css' . JSV . '" rel="stylesheet" type="text/css" />');
 define('MULTISELECT_CSS', '<link href="css/jquery.multiselect.css' . JSV . '" rel="stylesheet" type="text/css" />');
 define('FAVICON', '<link rel="icon" type="image/svg+xml" href="../favicon.svg' . JSV . '" />');
 define('DR_PICKER_CSS', '<link rel="stylesheet" href="css/daterangepicker.min.css' . JSV . '">');
@@ -47,30 +51,19 @@ define('NOTY_CSS', "<link href='../css/toastr.css" . JSV . "' rel='stylesheet' t
 define('INCIDENT_CSS', '<link href="css/incidentReports.css' . JSV . '" rel="stylesheet" type="text/css" />');
 define('UPPLOAD_CSS', '<link rel="stylesheet" href="../js/uppload/uppload.css' . JSV . '"><link rel="stylesheet" href="../js/uppload/light.css' . JSV . '">');
 
-define('JQ_UI_JS', '../js/jquery-ui.min.js' . JSV);
-define('JQ_JS', '../js/jquery-min.js' . JSV);
-define('DT3_JS', '../js/datatables3.min.js' . JSV);
-define('NOTY_JS', '../js/toastr.min.js' . JSV);
 define('NOTY_SETTINGS_JS', '../js/toastrSettings.js' . JSV);  //These are local
 define('JQ_DT_SETTINGS', '../js/datatablesSettings.js' . JSV);
 define('DIRRTY_JS', '../js/jquery.dirrty.js' . JSV);
 define('JSIGNATURE_JS', '../js/jSignature.min.js' . JSV);
-define('BOOTSTRAP_JS', '../js/bootstrap.min.js' . JSV);
-define('HTMLENTITIES_JS', '../js/he.js'. JSV);
-define('DOMPURIFY_JS', '../js/purify.min.js'. JSV);
 
 define('PRINT_AREA_JS', '../js/jquery.PrintArea.js' . JSV);
 define('CREATE_AUTO_COMPLETE_JS', '../js/createAutoComplete.js' . JSV);
 define('ADDR_PREFS_JS', '../js/addrPrefs-min.js' . JSV);
 define('STATE_COUNTRY_JS', '../js/stateCountry.js' . JSV);
 define('PAG_JS', '../js/pag.js' . JSV);
-define('MOMENT_JS', '../js/moment.min.js' . JSV);
-define('MULTISELECT_JS', '../js/jquery.multiselect.min.js' . JSV);
 define('DR_PICKER_JS', '../js/daterangepicker.hhk.min.js' . JSV);
 define('FULLC_JS', 'js/fullcalendarold.min.js' . JSV);
 define('NOTES_VIEWER_JS', '../js/notesViewer.js' . JSV);
 define('API_LOG_VIEWER_JS', '../js/apiLogViewer.js' . JSV);
 define('SELECT2_JS', '../js/select2.min.js' . JSV);
 define('UPPLOAD_JS', '../js/uppload/uppload-3.2.1.min.js' . JSV);
-define('BUFFER_JS', '../js/buffer.min.js' . JSV);
-define('LIBPHONENUMBER_JS', '../js/libphonenumber.min.js' . JSV);

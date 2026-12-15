@@ -128,11 +128,8 @@ $filterCBs = HTMLContainer::generateMarkup("div",
         <?php echo NAVBAR_CSS; ?>
 
         <?php echo FAVICON; ?>
-        <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
+        <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
         <script type="text/javascript" src="js/duplicate.js"></script>
 

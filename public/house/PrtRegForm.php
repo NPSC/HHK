@@ -78,8 +78,7 @@ if ($checkinDate == '') {
         <?php echo CSSVARS; ?>
         
         <?php echo $sty; ?>
-        <script type="text/javascript" src="<?php echo JQ_JS ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_UI_JS ?>"></script>
+        <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
 
         <script type="text/javascript">

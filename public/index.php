@@ -121,8 +121,7 @@ if (SecurityComponent::isHTTPS()) {
         <link href="css/bootstrap-grid.min.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />
         <link href="css/bootstrap-icons.min.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />
         <link rel="icon" type="image/svg+xml" href="favicon.svg<?php echo JSV; ?>" />
-        <script type="text/javascript" src="js/jquery-min.js<?php echo JSV; ?>"></script>
-        <script type="text/javascript" src="js/jquery-ui.min.js<?php echo JSV; ?>"></script>
+        <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="js/login.js<?php echo JSV; ?>"></script>
     </head>
     <body <?php if ($uS->testVersion) { echo "class='testbody'"; } ?>>

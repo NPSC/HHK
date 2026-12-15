@@ -120,3 +120,21 @@ Whether or not you use a grace period:
 - Run `composer install` (adds `vlucas/phpdotenv`).
 - Local `phpstan.neon` (not in git): change `admin`, `house`, `install` paths to `public/admin` etc.
 - `public/debugbar-assets` is a symlink into `vendor/` for the debug bar; it only works with dev dependencies installed and is left out of release zips.
+
+## Third-party JavaScript built with Vite
+
+jQuery, jQuery UI, DataTables, Bootstrap JS, FullCalendar, toastr, moment and the other third-party libraries now come from npm and are built by Vite into one script and one stylesheet in `public/build/`. Pages load them with `VENDOR_JS` and `VENDOR_CSS`.
+
+Release zips already contain `public/build/`, so sites upgraded from a release need nothing extra. Once the site works, delete the old library files that unzipping left behind:
+
+- `public/js/`: `jquery-min.js`, `jquery-ui.min.js`, `datatables3.min.js`, `bootstrap.min.js`, `toastr.min.js`, `toastr.js.map`, `he.js`, `purify.min.js`, `moment.min.js`, `jquery.multiselect.min.js`, `buffer.min.js`, `libphonenumber.min.js`, `fullcalendar6.1.min.js`, `fullcalendar5.11.0.min.js`, `formBuilder/form-builder.min.js`, `formBuilder/form-render.min.js`
+- `public/css/`: `datatables3.min.css`, `datatables.min.css`
+- `public/house/css/fullcalendar5.11.0.min.css`
+
+A site run from a git checkout, rather than a release, has to build `public/build/` itself, as described under Developers.
+
+### Developers
+
+- Install Node.js 22.12 or newer (release builds use 24), then run `npm ci` and `npm run build` in the project root. Run `npm run build` again after pulling changes to `package.json`, `package-lock.json` or `resources/js/`.
+- If `public/build/` hasn't been built, pages load without their libraries, and the PHP error log shows "HHK Vite: 'resources/js/vendor.js' not found".
+- To add or upgrade a library, change `package.json` and `resources/js/vendor.js`, then rebuild. The bundle is a classic script, not an ES module, because the pages' inline scripts use its globals (`$`, `DataTable`, `FullCalendar`, ...) as soon as they run.

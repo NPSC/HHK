@@ -2617,7 +2617,7 @@ $formBuilderOptions = [
         <?php echo $wInit->pageTitle; ?>
     </title>
     <?php echo JQ_UI_CSS; ?>
-    <?php echo DT3_CSS; ?>
+    <?php echo VENDOR_CSS; ?>
     <?php echo HOUSE_CSS; ?>
     <?php echo NOTY_CSS; ?>
     <?php echo GRID_CSS; ?>
@@ -2626,21 +2626,13 @@ $formBuilderOptions = [
     <?php echo NAVBAR_CSS; ?>
     <?php echo CSSVARS; ?>
 
-    <script type="text/javascript" src="<?php echo JQ_JS ?>"></script>
-    <script type="text/javascript" src="<?php echo JQ_UI_JS ?>"></script>
-    <script type="text/javascript" src="<?php echo DT3_JS ?>"></script>
+    <?php echo VENDOR_JS; ?>
     <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>
-    <script type="text/javascript" src="<?php echo MOMENT_JS ?>"></script>
-    <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
     <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
     <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
-    <script type="text/javascript" src="<?php echo BUFFER_JS; ?>"></script>
-    <script type="text/javascript" src="<?php echo HTMLENTITIES_JS; ?>"></script>
-    <script type="text/javascript" src="../js/formBuilder/form-builder.min.js"></script>
     <script type="text/javascript" src="<?php echo FORMBUILDER_JS; ?>"></script>
     <script type="text/javascript" src="<?php echo SERIALIZEJSON; ?>"></script>
     <script type="text/javascript" src="<?php echo RESCBUILDER_JS; ?>"></script>
-    <script type="text/javascript" src="<?php echo BOOTSTRAP_JS; ?>"></script>
     <script type="text/javascript" src="js/bootstrap-icons.js"></script>
 </head>
 

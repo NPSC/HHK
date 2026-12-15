@@ -229,10 +229,8 @@ ORDER BY `h`.`idPsg`, `na`.`Address_1`, `na`.`Address_2`";
         <?php echo NAVBAR_CSS; ?>
 
         <?php echo FAVICON; ?>
-        <script type="text/javascript" src="<?php echo JQ_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo JQ_UI_JS; ?>"></script>
+        <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
-        <script type="text/javascript" src="<?php echo NOTY_JS; ?>"></script>
         <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
     </head>
     <body <?php if ($testVersion) echo "class='testbody'"; ?> >
