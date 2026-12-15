@@ -69,6 +69,7 @@ $finalPage = $houseUrl . $transferPageStr . (count($forwardPageParms) > 0 ? '?' 
         <meta charset="UTF-8">
         <title></title>
 
+        <?php echo VENDOR_CSS; ?>
         <?php echo VENDOR_JS; ?>
 
  <script type="text/javascript">

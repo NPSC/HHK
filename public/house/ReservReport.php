@@ -57,7 +57,6 @@ if (isset($_POST['btnExcel-' . $reservationReport->getInputSetReportName()])) {
         <?php echo FAVICON; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo CSSVARS; ?>
 
         <?php echo VENDOR_JS; ?>

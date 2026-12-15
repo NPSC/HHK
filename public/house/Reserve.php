@@ -239,7 +239,6 @@ $resvObjEncoded = json_encode($resvAr);
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo CSSVARS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo FAVICON; ?>
 
         <?php echo VENDOR_JS; ?>

@@ -430,7 +430,6 @@ $alertMessage = $alertMsg->createMarkup();
         <?php echo VENDOR_CSS; ?>
         <?php echo MULTISELECT_CSS; ?>
         <?php echo GRID_CSS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo UPPLOAD_CSS; ?>
         <link href="../css/userSettings.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />

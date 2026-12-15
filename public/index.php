@@ -119,7 +119,7 @@ if (SecurityComponent::isHTTPS()) {
         <link href="css/root.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />
         <link href="house/css/house.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />
         <link href="css/bootstrap-grid.min.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />
-        <link href="css/bootstrap-icons.min.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />
+        <?php echo VENDOR_CSS; ?>
         <link rel="icon" type="image/svg+xml" href="favicon.svg<?php echo JSV; ?>" />
         <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="js/login.js<?php echo JSV; ?>"></script>

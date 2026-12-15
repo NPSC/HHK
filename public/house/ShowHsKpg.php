@@ -50,6 +50,7 @@ if(isset($_GET['tbl'])){
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <title><?php echo $pageTitle; ?></title>
         <?php echo JQ_UI_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo HOUSE_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo CSSVARS; ?>

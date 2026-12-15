@@ -128,7 +128,7 @@ jQuery, jQuery UI, DataTables, Bootstrap JS, FullCalendar, toastr, moment and th
 Release zips already contain `public/build/`, so sites upgraded from a release need nothing extra. Once the site works, delete the old library files that unzipping left behind:
 
 - `public/js/`: `jquery-min.js`, `jquery-ui.min.js`, `datatables3.min.js`, `bootstrap.min.js`, `toastr.min.js`, `toastr.js.map`, `he.js`, `purify.min.js`, `moment.min.js`, `jquery.multiselect.min.js`, `buffer.min.js`, `libphonenumber.min.js`, `fullcalendar6.1.min.js`, `fullcalendar5.11.0.min.js`, `formBuilder/form-builder.min.js`, `formBuilder/form-render.min.js`
-- `public/css/`: `datatables3.min.css`, `datatables.min.css`, `toastr.css`
+- `public/css/`: `datatables3.min.css`, `datatables.min.css`, `toastr.css`, `bootstrap-icons.min.css`, and the `fonts/` folder
 - `public/house/css/fullcalendar5.11.0.min.css`
 
 A site run from a git checkout, rather than a release, has to build `public/build/` itself, as described under Developers.

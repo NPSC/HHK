@@ -203,8 +203,6 @@ $resvManagerOptionsEncoded = json_encode($resvManagerOptions);
 		<?php echo GRID_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo CSSVARS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
 
 <!--        Fix the ugly checkboxes-->
         <style>

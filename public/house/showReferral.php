@@ -86,6 +86,7 @@ if(isset($_GET['template'])){
 		<style id="fontImport"></style>
 
         <?php echo JQ_UI_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
         <?php echo HOUSE_CSS; ?>
         <?php echo BOOTSTRAP_CSS; ?>
         <?php echo FAVICON; ?>

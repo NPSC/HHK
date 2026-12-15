@@ -49,6 +49,9 @@ import * as FullCalendar from "fullcalendar-scheduler";
 import toastr from "toastr";
 // HHK's own toastr theme (colors, icons, opacity), not toastr/build/toastr.css
 import "../css/toastr.css";
+
+// Bootstrap Icons font (bi bi-* classes)
+import "bootstrap-icons/font/bootstrap-icons.min.css";
 import he from "he";
 import DOMPurify from "dompurify";
 import moment from "moment";

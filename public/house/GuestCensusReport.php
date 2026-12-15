@@ -56,7 +56,6 @@ if (isset($_POST['btnExcel-' . $report->getInputSetReportName()])) {
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo CSSVARS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
 
         <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="<?php echo JQ_DT_SETTINGS; ?>"></script>

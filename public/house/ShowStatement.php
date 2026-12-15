@@ -290,7 +290,6 @@ if ($msg != '') {
         <?php echo VENDOR_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo STATEMENT_CSS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
 
         <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="<?php echo PRINT_AREA_JS; ?>"></script>

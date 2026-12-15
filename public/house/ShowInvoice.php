@@ -201,7 +201,7 @@ if ($msg != '') {
         <?php echo CSSVARS; ?>
         <?php echo FAVICON; ?>
         <?php echo GRID_CSS; ?>
-        <?php echo BOOTSTRAP_ICONS_CSS; ?>
+        <?php echo VENDOR_CSS; ?>
 
         <?php echo VENDOR_JS; ?>
         <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>

@@ -734,8 +734,6 @@ class UserClass
 
         // re-authentication dialog, for two step verification changes here and guarded pages
         $mkup = '<script type="text/javascript" src="../js/reauth.js' . JSV . '"></script>';
-        // not every page loads these, and the dialog is on every page
-        $mkup .= '<link href="../css/bootstrap-icons.min.css' . JSV . '" rel="stylesheet" type="text/css" />';
         $mkup .= '<link href="../css/userSettings.css' . JSV . '" rel="stylesheet" type="text/css" />';
         $mkup .= '<div id="dchgPw" class="hhk-tdbox hhk-visitdialog" style="font-size: .9em; display:none;">';
         $passwordTitle = 'Change your Password';
