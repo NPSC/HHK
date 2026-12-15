@@ -52,7 +52,6 @@ define('UPPLOAD_CSS', '<link rel="stylesheet" href="../js/uppload/uppload.css' .
 define('NOTY_SETTINGS_JS', '../js/toastrSettings.js' . JSV);  //These are local
 define('JQ_DT_SETTINGS', '../js/datatablesSettings.js' . JSV);
 define('DIRRTY_JS', '../js/jquery.dirrty.js' . JSV);
-define('JSIGNATURE_JS', '../js/jSignature.min.js' . JSV);
 
 define('PRINT_AREA_JS', '../js/jquery.PrintArea.js' . JSV);
 define('CREATE_AUTO_COMPLETE_JS', '../js/createAutoComplete.js' . JSV);

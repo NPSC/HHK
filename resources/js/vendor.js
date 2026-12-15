@@ -17,6 +17,8 @@ window.bootstrap = bootstrap;
 import "jquery-ui-dist/jquery-ui.js";
 // Pre-3.0.0 build from GitHub (not on npm); the local multiselect CSS matches it.
 import "./vendor/jquery.multiselect.min.js";
+// jSignature signature pads ($.fn.jSignature)
+import "jsignature/libs/jSignature.min.js";
 // formBuilder/formRender. en-US.lang stays in public/js/formBuilder, where
 // the pages point i18n.location.
 import "formBuilder/dist/form-builder.min.js";
