@@ -53,7 +53,9 @@ class CloudbedsClientTest extends TestCase
 
         $this->assertSame('dbh', $params[1]->getName());
         $this->assertFalse($params[1]->isOptional(), 'every request must be logged, so a PDO is required, not opt-in');
-        $this->assertSame(\PDO::class, $params[1]->getType()?->getName());
+        $type = $params[1]->getType();
+        $this->assertInstanceOf(\ReflectionNamedType::class, $type);
+        $this->assertSame(\PDO::class, $type->getName());
     }
 
     public function testApiKeyIsSentAsHeaderAndProfilesGetOrganization(): void

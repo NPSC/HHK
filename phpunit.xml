@@ -20,9 +20,9 @@
     </testsuites>
 
     <php>
-        <env name="API_BASE_URL" value="" force="true">
-        <env name="API_CLIENT_ID" value="" force="true">
-        <env name="API_CLIENT_SECRET" value="" force="true">
+        <env name="API_BASE_URL" value="" force="true"/>
+        <env name="API_CLIENT_ID" value="" force="true"/>
+        <env name="API_CLIENT_SECRET" value="" force="true"/>
     </php>
 
     <source ignoreIndirectDeprecations="true" restrictNotices="true" restrictWarnings="true">

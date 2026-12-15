@@ -10,18 +10,11 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CloudbedsFolioImporter::class)]
 class CloudbedsFolioImporterTest extends TestCase
 {
-    protected CloudbedsFolioImporter $importer;
+    protected TestableFolioImporter $importer;
 
     protected function setUp(): void
     {
-        $config = new CloudbedsConfig(['apiKey' => 'k', 'organizationId' => '1', 'propertyIds' => [1]]);
-
-        // expose the protected line building/partitioning/notes, these don't touch the database
-        $this->importer = new class($this->createStub(\PDO::class), $config) extends CloudbedsFolioImporter {
-            public function split(array $t, array &$w): array { return $this->partition($t, $w); }
-            public function lines(array $c, array &$w = []): array { return $this->buildLines($c, $w); }
-            public function notes(string $folioId, string $reservationId, array $c): string { return $this->invoiceNotes($folioId, $reservationId, $c); }
-        };
+        $this->importer = $this->importerWith([]);
     }
 
     protected function rate(string $id, string $date, float $amount, string $type = 'rate'): array
@@ -102,15 +95,11 @@ class CloudbedsFolioImporterTest extends TestCase
         $this->assertSame(['Not imported (charge item mapping): gratuity charges of 7.25'], $warnings, 'skipped charges are reported once per type');
     }
 
-    protected function importerWith(array $configExtra): object
+    protected function importerWith(array $configExtra): TestableFolioImporter
     {
         $config = new CloudbedsConfig($configExtra + ['apiKey' => 'k', 'organizationId' => '1', 'propertyIds' => [1]]);
 
-        return new class($this->createStub(\PDO::class), $config) extends CloudbedsFolioImporter {
-            public function split(array $t, array &$w): array { return $this->partition($t, $w); }
-            public function lines(array $c, array &$w = []): array { return $this->buildLines($c, $w); }
-            public function notes(string $folioId, string $reservationId, array $c): string { return $this->invoiceNotes($folioId, $reservationId, $c); }
-        };
+        return new TestableFolioImporter($this->createStub(\PDO::class), $config);
     }
 
     public function testPaymentsAreSeparatedFromCharges(): void
