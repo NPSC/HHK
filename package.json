@@ -19,7 +19,7 @@
     "formBuilder": "^3.23.9",
     "fullcalendar-scheduler": "~6.1.11",
     "google-libphonenumber": "^3.2.49",
-    "he": "1.2.0",
+    "he": "^2.0.0",
     "jquery": "^3.8.0",
     "jquery-ui": "^1.14.2",
     "jsignature": "^2.1.3",

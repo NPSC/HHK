@@ -54,7 +54,7 @@ import "../css/toastr.css";
 
 // Bootstrap Icons font (bi bi-* classes)
 import "bootstrap-icons/font/bootstrap-icons.min.css";
-import he from "he";
+import * as he from "he";
 import DOMPurify from "dompurify";
 import moment from "moment";
 // Google libphonenumber (PhoneNumberUtil / PhoneNumberFormat), used by js/addrPrefs.js
