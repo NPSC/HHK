@@ -1,69 +1,311 @@
 name: Build and Package Release
 
+# Builds the production package that HHK Manager installs, and attaches it to
+# a GitHub release. Works for the legacy (conf/site.cfg) layout, the .env /
+# public/ layout, and Vite branches (package.json), so this one file can live
+# on every branch.
+#
+# Ways to start it:
+#   - Push a tag:  git tag 3.29.0b388 && git push origin 3.29.0b388
+#   - Publish a release in the GitHub UI (its tag is built).
+#   - Actions tab > Build and Package Release > Run workflow, on a branch: the
+#     tag is taken from CodeVersion.php ({VERSION}.{PATCH}b{BUILD}) and created
+#     at that branch's head.
+#
+# The tag must match CodeVersion.php ({VERSION}.{PATCH}b{BUILD}, with an
+# optional suffix such as -neonv2), so a site never reports a different version
+# from the package it runs. A tag with a suffix is published as a prerelease,
+# which keeps it out of /releases/latest.
+#
+# Release assets (the contract HHK Manager relies on):
+#   release-<tag>.zip         everything under a top-level hhk/ folder, with
+#                             vendor/ and built assets, plus hhk/release_notes.txt
+#   release-<tag>.zip.sha256  "<sha256>  release-<tag>.zip"
+#   release.json              tag, version, patch, build, commit, date, layout,
+#                             zip name and sha256
+#
+# A release made here is published only after its assets are uploaded, so a
+# published release always has a complete package.
+
 on:
+  push:
+    tags:
+      - "*.*.*b*"
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (leave empty to use {VERSION}.{PATCH}b{BUILD} from CodeVersion.php)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-and-zip:
+  build-and-package:
     runs-on: ubuntu-latest
 
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
     steps:
-      # 1. Checkout the source code at the release tag
       - name: Checkout code
         uses: actions/checkout@v6
 
-      # 2. Set up PHP environment for Composer
+      # Work out the tag and check it against CodeVersion.php
+      - name: Resolve version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          cv=classes/SysConst/CodeVersion.php
+          const() { sed -nE "s/.*const $1 = '([^']*)'.*/\1/p" "$cv" | tr -d '\r'; }
+          VERSION=$(const VERSION); PATCH=$(const PATCH); BUILD=$(const BUILD)
+          if [ -z "$VERSION" ] || [ -z "$PATCH" ] || [ -z "$BUILD" ]; then
+            echo "::error file=$cv::Can't read VERSION, PATCH and BUILD from $cv"
+            exit 1
+          fi
+          EXPECTED="${VERSION}.${PATCH}b${BUILD}"
+
+          case "$EVENT_NAME" in
+            release) TAG="$RELEASE_TAG" ;;
+            push) TAG="$REF_NAME" ;;
+            *) TAG="${INPUT_TAG:-$EXPECTED}" ;;
+          esac
+
+          case "$TAG" in
+            "$EXPECTED") PRERELEASE=false ;;
+            "$EXPECTED"-*) PRERELEASE=true ;;
+            *)
+              echo "::error::Tag '$TAG' does not match CodeVersion.php ($EXPECTED). Bump CodeVersion.php or fix the tag."
+              exit 1 ;;
+          esac
+
+          # A manual run must not rebuild an existing tag from a different commit
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            git fetch --quiet --tags origin
+            if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+              TAG_SHA=$(git rev-list -n1 "refs/tags/$TAG")
+              if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+                echo "::error::Tag $TAG already exists at ${TAG_SHA:0:8}, not at this commit (${GITHUB_SHA:0:8}). Bump BUILD in CodeVersion.php."
+                exit 1
+              fi
+            fi
+          fi
+
+          if [ -f public/index.php ]; then LAYOUT=env; else LAYOUT=legacy; fi
+
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "patch=$PATCH"
+            echo "build=$BUILD"
+            echo "prerelease=$PRERELEASE"
+            echo "layout=$LAYOUT"
+            echo "zip=release-$TAG.zip"
+            echo "date=$(date -u +%Y-%m-%d)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building $TAG ($LAYOUT layout) from ${GITHUB_SHA:0:8}"
+
+      # Make the release as a draft first, so nothing sees it until it has a package
+      - name: Create draft release
+        id: release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG exists; its assets will be replaced."
+          else
+            args=(--draft --target "$GITHUB_SHA" --title "$TAG" --generate-notes)
+            if [ "$PRERELEASE" = "true" ]; then args+=(--prerelease); fi
+            gh release create "$TAG" "${args[@]}"
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
           tools: composer
+          coverage: none
 
-      # 3. Install production PHP dependencies
       - name: Install Composer dependencies
-        run: composer install --no-dev --optimize-autoloader
+        run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
 
-      # 4. Package production files into a ZIP archive
-      # This excludes development files and tests. Site config lives in .env
-      # (never in the repo); only .env.example ships, so unzipping over a site
-      # can't overwrite its config. debugbar-assets is a symlink into a dev-only
-      # package, so it is left out too.
-      - name: Create Zip Archive
+      - name: Setup Node
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Build front-end assets
+        if: hashFiles('package.json') != ''
         run: |
-          FOLDER_NAME="hhk"
-          ZIP_NAME="release-${{ github.event.release.tag_name }}.zip"
+          npm ci
+          npm run build
+          rm -f public/build/hot
 
-          rsync -ar . "$FOLDER_NAME" \
+      # Mark the code with the commit and date it was released from. GIT_Id is
+      # written to the site and patch logs.
+      - name: Stamp CodeVersion
+        env:
+          DATE: ${{ steps.version.outputs.date }}
+        run: |
+          sed -i -E \
+            -e "s/(const GIT_Id = ')[^']*'/\1${GITHUB_SHA:0:12}'/" \
+            -e "s/(const REL_DATE = ')[^']*'/\1${DATE}'/" \
+            classes/SysConst/CodeVersion.php
+          grep -E "GIT_Id|REL_DATE" classes/SysConst/CodeVersion.php
+
+      - name: Write release notes
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release view "$TAG" --json body --jq .body > "$RUNNER_TEMP/release_notes.txt"
+
+      # Package production files under a top-level hhk/ folder, which HHK Manager
+      # looks for. Site config never ships: the legacy layout's conf/site.cfg goes
+      # as conf/site.cfg.example, and only .env.example ships, so a package
+      # can't overwrite a site's config.
+      - name: Create zip archive
+        env:
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/package"
+          mkdir -p "$STAGE"
+
+          rsync -a . "$STAGE/hhk" \
+            --exclude=".git*" \
+            --exclude=".github/" \
             --exclude=".claude/" \
             --exclude=".codex" \
-            --exclude=".git*" \
             --exclude=".vscode/" \
-            --exclude="tests/" \
-            --exclude=".github/" \
-            --exclude="composer.json" \
-            --exclude="composer.lock" \
-            --exclude="phpstan*" \
-            --exclude="phpunit.xml" \
-            --exclude="GuestCensusReportNotes.md" \
+            --exclude=".vite-hooks/" \
+            --exclude=".phpunit.cache/" \
             --exclude="/.env" \
-            --exclude="/public/debugbar-assets"
+            --exclude="/node_modules/" \
+            --exclude="/resources/" \
+            --exclude="/tests/" \
+            --exclude="/package.json" \
+            --exclude="/package-lock.json" \
+            --exclude="/vite.config.*" \
+            --exclude="/composer.json" \
+            --exclude="/composer.lock" \
+            --exclude="/phpstan*" \
+            --exclude="/phpunit.xml" \
+            --exclude="/AGENTS.md" \
+            --exclude="/CLAUDE.md" \
+            --exclude="/GuestCensusReportNotes.md" \
+            --exclude="/public/debugbar-assets" \
+            --exclude="/conf/site.cfg"
 
-          zip -r "$ZIP_NAME" "$FOLDER_NAME"
+          if [ -f conf/site.cfg ]; then
+            cp conf/site.cfg "$STAGE/hhk/conf/site.cfg.example"
+          fi
 
-          rm -rf "$FOLDER_NAME"
+          cp "$RUNNER_TEMP/release_notes.txt" "$STAGE/hhk/release_notes.txt"
 
-      # 5. Upload the ZIP archive as an action artifact (optional)
-      - name: Upload Artifact
+          (cd "$STAGE" && zip -qr -X "$GITHUB_WORKSPACE/$ZIP" hhk)
+          sha256sum "$ZIP" > "$ZIP.sha256"
+          ls -l "$ZIP"
+
+      - name: Check package
+        env:
+          ZIP: ${{ steps.version.outputs.zip }}
+          LAYOUT: ${{ steps.version.outputs.layout }}
+        run: |
+          set -euo pipefail
+          zipinfo -1 "$ZIP" > "$RUNNER_TEMP/contents.txt"
+          need() {
+            if ! grep -qxE "$1" "$RUNNER_TEMP/contents.txt"; then
+              echo "::error::Package is missing $1"
+              exit 1
+            fi
+          }
+          need "hhk/vendor/autoload.php"
+          need "hhk/classes/SysConst/CodeVersion.php"
+          need "hhk/release_notes.txt"
+          if [ "$LAYOUT" = env ]; then
+            need "hhk/public/index.php"
+            need "hhk/\.env\.example"
+          else
+            need "hhk/index.php"
+          fi
+          if [ -f package.json ]; then
+            need "hhk/public/build/(\.vite/)?manifest\.json"
+          fi
+          for bad in "hhk/\.env" "hhk/conf/site\.cfg" "hhk/\.git/.*" "hhk/node_modules/.*" "hhk/vendor/phpunit/.*"; do
+            if grep -qxE "$bad" "$RUNNER_TEMP/contents.txt"; then
+              echo "::error::Package must not contain $bad"
+              exit 1
+            fi
+          done
+          echo "Package OK: $(wc -l < "$RUNNER_TEMP/contents.txt") entries"
+
+      - name: Write release manifest
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PATCH: ${{ steps.version.outputs.patch }}
+          BUILD: ${{ steps.version.outputs.build }}
+          LAYOUT: ${{ steps.version.outputs.layout }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          DATE: ${{ steps.version.outputs.date }}
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: |
+          jq -n \
+            --arg tag "$TAG" --arg version "$VERSION" --arg patch "$PATCH" \
+            --arg build "$BUILD" --arg commit "$GITHUB_SHA" --arg date "$DATE" \
+            --arg layout "$LAYOUT" --argjson prerelease "$PRERELEASE" \
+            --arg zip "$ZIP" --arg sha256 "$(cut -d' ' -f1 "$ZIP.sha256")" \
+            '{tag: $tag, version: $version, patch: $patch, build: $build,
+              commit: $commit, release_date: $date, layout: $layout,
+              prerelease: $prerelease, zip: $zip, sha256: $sha256}' > release.json
+          cat release.json
+
+      - name: Upload assets to release
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: gh release upload "$TAG" "$ZIP" "$ZIP.sha256" release.json --clobber
+
+      - name: Publish release
+        if: steps.release.outputs.created == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          args=(--draft=false)
+          if [ "$PRERELEASE" = "false" ]; then args+=(--latest); fi
+          gh release edit "$TAG" "${args[@]}"
+
+      # If the build failed after making a draft, remove it so a rerun starts clean
+      - name: Remove draft on failure
+        if: failure() && steps.release.outputs.created == 'true'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: gh release delete "$TAG" --yes || true
+
+      - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: production-build
-          path: release-${{ github.event.release.tag_name }}.zip
-
-      # 6. Automatically attach the ZIP file directly to the GitHub Release page
-      - name: Upload Asset to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: release-${{ github.event.release.tag_name }}.zip
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: release-${{ steps.version.outputs.tag }}
+          path: |
+            ${{ steps.version.outputs.zip }}
+            ${{ steps.version.outputs.zip }}.sha256
+            release.json

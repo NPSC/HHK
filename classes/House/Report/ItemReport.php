@@ -10,7 +10,6 @@ use HHK\sec\Labels;
 use HHK\sec\Session;
 use HHK\SysConst\ItemId;
 use HHK\SysConst\VolMemberType;
-use HHK\TableLog\HouseLog;
 
 /**
  * ItemReport.php
@@ -309,7 +308,7 @@ where $whDeleted $whDates $whItem and il.Item_Id != " . ItemId::InvoiceDue . " $
         }
     }
 
-    public function downloadExcel(string $fileName = "ItemReport"): void {
+    protected function buildExcel(string $fileName = "ItemReport"): ExcelHelper {
 
         $uS = Session::getInstance();
         $writer = new ExcelHelper($fileName);
@@ -342,9 +341,7 @@ where $whDeleted $whDates $whItem and il.Item_Id != " . ItemId::InvoiceDue . " $
             $writer->writeSheetRow("Sheet1", $row);
         }
 
-        HouseLog::logDownload($this->dbh, $this->reportTitle, "Excel", $this->reportTitle . " for " . $this->filter->getReportStart() . " - " . $this->filter->getReportEnd() . " downloaded", $uS->username);
-
-        $writer->download();
+        return $writer;
     }
 
     public function makeSummaryMkup(): string {

@@ -71,6 +71,11 @@ class EmailReportJob extends AbstractJob implements JobInterface{
             "label"=>"Filter Options",
             "type"=>"filterOpts",
             "required"=>false
+        ],
+        "attachExcel"=>[
+            "label"=>"Attach Excel File",
+            "type"=>"checkbox",
+            "required"=>false
         ]
     ];
 
@@ -334,14 +339,20 @@ class EmailReportJob extends AbstractJob implements JobInterface{
         $subject = (isset($this->params['subject']) ? $this->params['subject'] : '');
         $reportName = (isset($this->params['report']) ? (string) $this->params['report'] : '');
         $dateRange = (isset($this->params['dateRange']) && is_string($this->params['dateRange']) ? $this->params['dateRange'] : '');
+        $attachExcel = (isset($this->params['attachExcel']) && $this->params['attachExcel'] === 'on');
 
         $request = self::filterOptsRequest($this->params['filterOpts'] ?? []);
 
+        // AbstractReport moves 'selFld' to its own "<report>-selFld" column selector
+        $fieldSet = null;
         if(isset($this->params['fieldSet']) && $this->params['fieldSet'] != ''){
-            $fields = $this->getFields(intval($this->params['fieldSet']));
-            if(is_array($fields)){
-                $request['selFld'] = $fields;
+            $fieldSet = ReportFieldSet::getFieldSetForJob($this->dbh, intval($this->params['fieldSet']));
+
+            if ($fieldSet === null) {
+                throw new RuntimeException("Field set " . $this->params['fieldSet'] . " no longer exists");
             }
+
+            $request['selFld'] = $fieldSet['fields'];
         }
 
         // A cron session holds only the config categories Login::initHhkSession() loads; reports also need
@@ -356,22 +367,25 @@ class EmailReportJob extends AbstractJob implements JobInterface{
             throw new RuntimeException($reportName . " is not a valid report option");
         }
 
+        if ($fieldSet !== null && $fieldSet['report'] !== $report->getInputSetReportName()) {
+            throw new RuntimeException("Field set " . $this->params['fieldSet'] . " is not a " . $reportName . " field set");
+        }
+
         // Without a "Dates" option the report would quietly fall back to its default period
         if ($dateRange !== '' && !$report->supportsDateRange()) {
             throw new RuntimeException($reportName . " does not take a date range");
         }
 
-        $result = $report->sendEmail($this->dbh, $emailAddress, $subject, $this->dryRun);
+        if ($attachExcel && !$report->supportsExcel()) {
+            throw new RuntimeException($reportName . " does not have an Excel file to attach");
+        }
+
+        $result = $report->sendEmail($this->dbh, $emailAddress, $subject, $this->dryRun, $attachExcel);
 
         if(isset($result['success'])){
             $this->logMsg = $result['success'];
         }elseif (isset($result['error'])){
             throw new RuntimeException($result['error']);
         }
-    }
-
-    protected function getFields(int $idFieldSet = 0){
-        $fieldSetResponse = ReportFieldSet::getFieldSet($this->dbh, $idFieldSet);
-        return (isset($fieldSetResponse["fieldSet"]["Fields"]) ? $fieldSetResponse["fieldSet"]["Fields"]: false);
     }
 }

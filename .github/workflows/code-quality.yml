@@ -4,54 +4,37 @@ on: push
 
 jobs:
   code-quality:
-    name: Code Quality
+    name: Code Quality (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.4", "8.5"]
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.4"
+          php-version: ${{ matrix.php }}
           coverage: none
 
-      - name: PHP Lint 8.4
-        uses: dbfx/github-phplint/8.4@master
-        with:
-          folder-to-exclude: '! -path "./vendor/*"'
-
+      # Version-independent checks only need to run once.
       - name: Composer validate
+        if: matrix.php == '8.4'
         run: composer validate --strict
 
       - name: Composer install
-        uses: ramsey/composer-install@v3
+        uses: ramsey/composer-install@v4
 
       - name: Check namespaces
+        if: matrix.php == '8.4'
         run: composer dump-autoload --optimize --strict-psr
-
-      - name: PHPStan
-        run: composer stan
-
-  phpstan85:
-    name: PHPStan 8.5
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.5"
-          coverage: none
-
-      - name: Composer install
-        uses: ramsey/composer-install@v3
 
       - name: PHPStan
         run: composer stan

@@ -1136,6 +1136,9 @@ ORDER BY $orderBy;");
             ':beginDate' => $beginDT->format('Y-m-d'),
         ]);
 
+        // For the Set Clean date picker's lower limit.
+        $lastVacated = ($printOnly ? [] : Room::loadLastVacated($dbh));
+
         // Loop rooms.
         while ($r = $stmt->fetch(\PDO::FETCH_ASSOC)) {
 
@@ -1202,7 +1205,17 @@ ORDER BY $orderBy;");
                 $lastDeepClean = HTMLInput::generateMarkup($lastDeepClean, array("type" => "text", "class" => "ckdate", "name" => $filter . 'deepCleanDate[' . $r['idRoom'] . ']'));
 
                 if ($isDirty) {
-                    $action = HTMLContainer::generateMarkup("button", 'Set ' . $roomStatuses[RoomState::Clean][1], ['type' => 'button', 'name' => $filter . 'cbClean[' . $r['idRoom'] . ']', 'data-idRoom' => $r['idRoom'], 'data-setstatus' => RoomState::Clean, 'class' => 'ui-button ui-corner-all setRoomStat']);
+                    $earliestClean = Room::earliestCleanDate($lastVacated[$r['idRoom']] ?? '', $r['Last_Cleaned'] ?? '');
+                    $action = HTMLContainer::generateMarkup("button", 'Set ' . $roomStatuses[RoomState::Clean][1], [
+                        'type' => 'button',
+                        'name' => $filter . 'cbClean[' . $r['idRoom'] . ']',
+                        'data-idRoom' => $r['idRoom'],
+                        'data-setstatus' => RoomState::Clean,
+                        'data-askdate' => '1',
+                        'data-mindate' => (is_null($earliestClean) ? '' : $earliestClean['date']->format('Y-m-d')),
+                        'data-minreason' => (is_null($earliestClean) ? '' : $earliestClean['reason']),
+                        'class' => 'ui-button ui-corner-all setRoomStat'
+                    ]);
                 } else if ($isClean && $uS->HouseKeepingSteps > 1) {
 
                     $action = HTMLContainer::generateMarkup("button", 'Set ' . $roomStatuses[RoomState::Ready][1], ['type' => 'button', 'name' => $filter . 'cbReady[' . $r['idRoom'] . ']', 'data-idRoom' => $r['idRoom'], 'data-setstatus' => RoomState::Ready, 'class' => 'ui-button ui-corner-all setRoomStat']);

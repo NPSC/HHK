@@ -45,7 +45,12 @@ interface ReportInterface {
 
     public function getInputSetReportName() :string;
 
-    public function sendEmail(\PDO $dbh, string $emailAddress, string $subject, bool $dryRun): array;
+    public function sendEmail(\PDO $dbh, string $emailAddress, string $subject, bool $dryRun, bool $attachExcel = false): array;
+
+    /**
+     * Whether the report has an Excel export, so a scheduled email can attach it
+     */
+    public function supportsExcel(): bool;
 
     /**
      * Label for this report in the Email Report cron job's report list, or null to leave it out.

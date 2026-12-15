@@ -83,7 +83,7 @@ try {
             $filterOptMkup = $reportObj->makeFilterOptsMkup();
             $fieldSets = ReportFieldSet::listFieldSets($dbh, $report, true);
             $events = ["status"=>"success", "report"=>$report, "fieldSetOptMkup"=>HTMLSelector::doOptionsMkup($fieldSets, $selection, TRUE), 'filterOptMkup'=>$filterOptMkup,
-                'selectorsMkup'=>$reportObj->makeSelectorsMkup(), 'supportsDateRange'=>$reportObj->supportsDateRange()];
+                'selectorsMkup'=>$reportObj->makeSelectorsMkup(), 'supportsDateRange'=>$reportObj->supportsDateRange(), 'supportsExcel'=>$reportObj->supportsExcel()];
 
             break;
 

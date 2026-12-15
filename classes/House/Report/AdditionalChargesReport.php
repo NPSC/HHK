@@ -11,7 +11,6 @@ use HHK\Purchase\Item;
 use HHK\sec\Session;
 use HHK\sec\Labels;
 use HHK\SysConst\ItemId;
-use HHK\TableLog\HouseLog;
 
 /**
  * AdditionalChargesReport.php
@@ -646,7 +645,7 @@ GROUP BY `de`.`description` ORDER BY `de`.`Order` ASC, `de`.`Code` ASC
         $writer->writeSheetRow("Zip Codes", ["Total","","",$total], ['font-style'=>'bold']);
     }
 
-    public function downloadExcel(string $fileName = "HHKReport"):void {
+    protected function buildExcel(string $fileName = "HHKReport"): ExcelHelper {
 
         $uS = Session::getInstance();
         $writer = new ExcelHelper($fileName);
@@ -698,8 +697,6 @@ GROUP BY `de`.`description` ORDER BY `de`.`Order` ASC, `de`.`Code` ASC
             $writer->writeSheetRow("Raw Data", $row);
         }
 
-        HouseLog::logDownload($this->dbh, $this->reportTitle, "Excel", $this->reportTitle . " for " . $this->filter->getReportStart() . " - " . $this->filter->getReportEnd() . " downloaded", $uS->username);
-
-        $writer->download();
+        return $writer;
     }
 }

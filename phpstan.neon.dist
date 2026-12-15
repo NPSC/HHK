@@ -1,12 +1,17 @@
 parameters:
     level: 3
     paths:
+        - bin
         - classes
         - functions
-        - bin
         - public/admin
+        - public/api
+        - public/auth
         - public/house
         - public/install
+        - public/conf
+        - tests
+        - phpstan-dba-bootstrap.php
     ignoreErrors:
         -
             identifier: property.notFound

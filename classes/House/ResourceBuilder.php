@@ -34,6 +34,63 @@ class ResourceBuilder
     const BUILTIN_CANCEL_CODES = [ReservationStatus::Canceled, ReservationStatus::NoShow, ReservationStatus::TurnDown];
 
     /**
+     * Standard gen_lookups categories (Table_Name => Type) for the Lookups and Discounts category dropdowns.
+     * The dropdowns are built from the categories that have items, so without this a category whose items were
+     * all deleted would drop out of the list and nothing new could be added to it.
+     */
+    const LOOKUP_CATEGORIES = [
+        'Diagnosis' => 'h',
+        'Diagnosis_Category' => 'h',
+        'Location' => 'h',
+        'NoReturnReason' => 'h',
+        'OOS_Codes' => 'h',
+        'Patient_Rel_Type' => 'h',
+        'Room_Rpt_Cat' => 'h',
+        'Staff_Note_Category' => 'h',
+        'Utilization_Category' => 'h',
+        'Room_Cleaning_Days' => 'ha',
+        'registration' => 'm',
+        'Calendar_Status_Colors' => 'u',
+        'ExcessPays' => 'u',
+        'Fund' => 'u',
+        'Incident_Status' => 'u',
+        'Room_Status' => 'u',
+        'Addnl_Charge' => 'ca',
+        'House_Discount' => 'ca',
+        'Room_Rate_Adjustment' => 'ca',
+    ];
+
+    /**
+     * Lookup categories of the given types for a category dropdown: those with items plus the standard ones
+     * with no items left, as [Type, Table_Name] rows.
+     *
+     * @param \PDO $dbh
+     * @param array $types gen_lookups Type values
+     * @return array
+     */
+    public static function getLookupCategories(\PDO $dbh, array $types) {
+
+        $placeholders = implode(',', array_fill(0, count($types), '?'));
+        $stmt = $dbh->prepare("SELECT DISTINCT `Type`, `Table_Name` FROM `gen_lookups` WHERE `Type` IN ($placeholders) ORDER BY `Table_Name`;");
+        $stmt->execute(array_values($types));
+
+        $categories = [];
+        foreach ($stmt->fetchAll(\PDO::FETCH_NUM) as $r) {
+            $categories[$r[1]] = $r;
+        }
+
+        foreach (self::LOOKUP_CATEGORIES as $tableName => $type) {
+            if (in_array($type, $types) && !isset($categories[$tableName])) {
+                $categories[$tableName] = [$type, $tableName];
+            }
+        }
+
+        ksort($categories, SORT_STRING | SORT_FLAG_CASE);
+
+        return array_values($categories);
+    }
+
+    /**
      * Seed an empty lookup list with a 'New Entry' row, for the Add buttons on the builder pages.
      * Does nothing if the list already has entries, so a refreshed or double-submitted form is harmless.
      *
@@ -257,7 +314,8 @@ ORDER BY `t`.`List_Order`;");
             $diagCats = Common::readGenLookupsPDO($dbh, "Diagnosis_Category", "Description");
             foreach($diags as $key=>$diag){
                     if(!empty($diag['Substitute'])){
-                        $diags[$key][2] = $diagCats[$diag['Substitute']][1];
+                        // a deleted category shows as no category
+                        $diags[$key][2] = $diagCats[$diag['Substitute']][1] ?? '';
                     }
                 }
         }else {
