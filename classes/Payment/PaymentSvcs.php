@@ -706,7 +706,7 @@ class PaymentSvcs {
         $gateway = AbstractPaymentGateway::factory($dbh, $uS->PaymentGateway, $pAuthRs->Merchant->getStoredVal());
         $dataArray =  array_merge($dataArray,  $gateway->voidReturn($dbh, $invoice, $payRs, $pAuthRs, $bid));
 
-        if(isset($dataArray['receipt'], $dataArray['success']) && $invoice instanceof Invoice){
+        if(isset($dataArray['receipt'], $dataArray['success'])){
             $autoEmailAr = PaymentResult::isAutoEmailEligible($dbh, $invoice->getIdGroup(), $invoice->getSoldToId());
 
             if ($autoEmailAr['autoEmail'] == true) {
@@ -867,7 +867,7 @@ class PaymentSvcs {
                 throw new PaymentException('The pay type is ineligible.  ');
         }
 
-        if(isset($dataArray['receipt'], $dataArray['success']) && $invoice instanceof Invoice){
+        if(isset($dataArray['receipt'], $dataArray['success'])){
             $autoEmailAr = PaymentResult::isAutoEmailEligible($dbh, $invoice->getIdGroup(), $invoice->getSoldToId());
 
             if ($autoEmailAr['autoEmail'] == true) {
@@ -1012,7 +1012,7 @@ class PaymentSvcs {
                 throw new PaymentException('This pay type is ineligible for Undo Refund Amount.  ');
         }
 
-        if(isset($dataArray['receipt'], $dataArray['success']) && $invoice instanceof Invoice){
+        if(isset($dataArray['receipt'], $dataArray['success'])){
             $autoEmailAr = PaymentResult::isAutoEmailEligible($dbh, $invoice->getIdGroup(), $invoice->getSoldToId());
 
             if ($autoEmailAr['autoEmail'] == true) {

@@ -54,7 +54,7 @@ $scheduler = new Scheduler();
 $allowedIntervals = AbstractJob::AllowedIntervals;
 
 //Get jobs from DB
-$stmt = $dbh->prepare("SELECT * FROM `cronjobs`");
+$stmt = $dbh->prepare("SELECT * FROM `cronjobs` where `Status` = 'a'");
 $stmt->execute();
 $jobs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $jobObjs = array();
@@ -70,7 +70,7 @@ foreach($jobs as $job){
         $minute = $job["Minute"];
         $time = "";
 
-        if($jobObj instanceof JobInterface && in_array($interval, $allowedIntervals)){
+        if(in_array($interval, $allowedIntervals)){
 
             //format day/time for scheduler
             switch($interval){
