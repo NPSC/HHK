@@ -118,6 +118,15 @@ if (isset($_POST['table'])) {
     ResourceBuilder::checkLookups($dbh, $_POST, $labels);
 }
 
+// Lookup saves come as a JSON request (rescBuilder.js saveLookups()), which PHP doesn't put in $_POST.
+if (str_starts_with($_SERVER['CONTENT_TYPE'] ?? '', 'application/json')) {
+    $jsonRequest = json_decode((string) file_get_contents('php://input'), true);
+
+    if (is_array($jsonRequest) && isset($jsonRequest['table'])) {
+        ResourceBuilder::checkLookups($dbh, $jsonRequest, $labels);
+    }
+}
+
 if (isset($_POST['btnkfSave'])) {
 
     $tabActive = "#rateTable";
@@ -2629,9 +2638,7 @@ $formBuilderOptions = [
     <script type="text/javascript" src="<?php echo NOTY_SETTINGS_JS; ?>"></script>
     <script type="text/javascript" src="<?php echo PAG_JS; ?>"></script>
     <script type="text/javascript" src="<?php echo FORMBUILDER_JS; ?>"></script>
-    <script type="text/javascript" src="<?php echo SERIALIZEJSON; ?>"></script>
     <script type="text/javascript" src="<?php echo RESCBUILDER_JS; ?>"></script>
-    <script type="text/javascript" src="js/bootstrap-icons.js"></script>
 </head>
 
 <body <?php if ($wInit->testVersion) {

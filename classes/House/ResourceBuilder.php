@@ -624,7 +624,8 @@ ORDER BY `t`.`List_Order`;");
         // Save
         if ($cmd == 'save') {
 
-            $postLookups = (filter_has_var(INPUT_POST, "lookups")) ? json_decode(filter_input(INPUT_POST, "lookups", FILTER_UNSAFE_RAW), true) : [];
+            // The lookup form's fields, from rescBuilder.js saveLookups()'s JSON request
+            $postLookups = (isset($post['lookups']) && is_array($post['lookups'])) ? $post['lookups'] : [];
 
             // Reservation cancel codes live in the lookups table, not gen_lookups
             if (isset($postLookups['selmisc'])) {

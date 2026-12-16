@@ -54,6 +54,8 @@ import "../css/toastr.css";
 
 // Bootstrap Icons font (bi bi-* classes)
 import "bootstrap-icons/font/bootstrap-icons.min.css";
+// Icon name => code point, for the icon autocomplete (bsIconList below)
+import bootstrapIcons from "bootstrap-icons/font/bootstrap-icons.json";
 import * as he from "he";
 import DOMPurify from "dompurify";
 import moment from "moment";
@@ -101,4 +103,9 @@ Object.assign(window, {
   moment,
   libphonenumber,
   buffer,
+  // Every Bootstrap icon as a jQuery UI autocomplete source, used by the icon
+  // fields in house/js/rescBuilder.js: [{ label: "alarm", value: "bi bi-alarm" }, ...]
+  bsIconList: Object.keys(bootstrapIcons)
+    .sort()
+    .map((name) => ({ label: name, value: `bi bi-${name}` })),
 });

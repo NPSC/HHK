@@ -560,32 +560,23 @@ $(document).ready(function () {
 
         $btn.val('Saving...');
 
-        var lookupData = $frm.serializeJSON();
-        
-        $.ajax({
-            url: "ResourceBuilder.php",
-            type: "POST",
-            data: {
-                lookups: JSON.stringify(lookupData),
-                cmd: "save",
-                table: table,
-                tp: type
-            },
-            success: function (data) {
-                $btn.val('Save');
-                if (data) {
-                    $frm.children('div.lookupDetailTbl').empty().append(data).find(".sortable tbody")
-                        .sortable({
-                            items: "tr:not(.no-sort)",
-                            handle: ".sort-handle",
-                            update: function (e, ui) {
-                                $(this).find("tr").each(function (i) {
-                                    $(this).find("td:first input").val(i);
-                                });
-                            }
-                        });
-                }
+        saveLookups($frm, table, type).then(function (data) {
+            if (data) {
+                $frm.children('div.lookupDetailTbl').empty().append(data).find(".sortable tbody")
+                    .sortable({
+                        items: "tr:not(.no-sort)",
+                        handle: ".sort-handle",
+                        update: function (e, ui) {
+                            $(this).find("tr").each(function (i) {
+                                $(this).find("td:first input").val(i);
+                            });
+                        }
+                    });
             }
+        }).catch(function (err) {
+            flagAlertMessage(err.message, true);
+        }).finally(function () {
+            $btn.val('Save');
         });
     });
 
@@ -637,22 +628,24 @@ $(document).ready(function () {
         var $btn = $(this);
         $btn.val('Saving...');
 
-        $.post('ResourceBuilder.php', "lookups=" + JSON.stringify($frm.serializeJSON()) + '&cmd=save' + '&table=' + 'Demographics' + '&tp=' + 'm',
-            function (data) {
-                if (data) {
-                    $btn.val('Save');
-                    $frm.children('div.lookupTbl').children().remove().end().append(data).find(".sortable tbody")
-                        .sortable({
-                            items: "tr:not(.no-sort)",
-                            handle: ".sort-handle",
-                            update: function (e, ui) {
-                                $(this).find("tr").each(function (i) {
-                                    $(this).find("td:first input").val(i);
-                                });
-                            }
-                        });
-                }
-            });
+        saveLookups($frm, 'Demographics', 'm').then(function (data) {
+            if (data) {
+                $frm.children('div.lookupTbl').children().remove().end().append(data).find(".sortable tbody")
+                    .sortable({
+                        items: "tr:not(.no-sort)",
+                        handle: ".sort-handle",
+                        update: function (e, ui) {
+                            $(this).find("tr").each(function (i) {
+                                $(this).find("td:first input").val(i);
+                            });
+                        }
+                    });
+            }
+        }).catch(function (err) {
+            flagAlertMessage(err.message, true);
+        }).finally(function () {
+            $btn.val('Save');
+        });
     }).button();
 
     // Save PSG checkbox list.
@@ -661,24 +654,26 @@ $(document).ready(function () {
         var $btn = $(this);
         $btn.val('Saving...');
 
-        $.post('ResourceBuilder.php', "lookups=" + JSON.stringify($frm.serializeJSON()) + '&cmd=save' + '&table=' + 'Checklist' + '&tp=' + 'm',
-            function (data) {
-                if (data) {
-                    $btn.val('Save');
-                    $("#checklistSection").empty().append(data).find(".sortable tbody")
-                        .sortable({
-                            items: "tr:not(.no-sort)",
-                            handle: ".sort-handle",
-                            update: function (e, ui) {
-                                $(this).find("tr").each(function (i) {
-                                    $(this).find("td:first input").val(i);
-                                });
-                            }
-                        });
-                    
-                        $("#checklistSection").find(".hhk-saveLookup, .hhk-saveccblist").button();
-                }
-            });
+        saveLookups($frm, 'Checklist', 'm').then(function (data) {
+            if (data) {
+                $("#checklistSection").empty().append(data).find(".sortable tbody")
+                    .sortable({
+                        items: "tr:not(.no-sort)",
+                        handle: ".sort-handle",
+                        update: function (e, ui) {
+                            $(this).find("tr").each(function (i) {
+                                $(this).find("td:first input").val(i);
+                            });
+                        }
+                    });
+
+                $("#checklistSection").find(".hhk-saveLookup, .hhk-saveccblist").button();
+            }
+        }).catch(function (err) {
+            flagAlertMessage(err.message, true);
+        }).finally(function () {
+            $btn.val('Save');
+        });
     })
 
     $(document).on("click", "#btnInsSave", function (e) {
@@ -733,6 +728,52 @@ $(document).ready(function () {
     });
 
 });
+
+/**
+ * A form's fields as an object, nesting bracketed names the way PHP does:
+ * txtDiag[12] => { txtDiag: { 12: "..." } }, and name[] appends.  Disabled
+ * fields and unchecked boxes are left out, as in a normal form post.
+ */
+function formToObject($frm) {
+    const out = {};
+
+    $frm.serializeArray().forEach(function ({ name, value }) {
+        const keys = name.replace(/\]/g, '').split('[');   // "txtDiag[12]" => ["txtDiag", "12"]
+        let node = out;
+
+        keys.forEach(function (key, i) {
+            if (key === '') {
+                key = node.length;   // name[] appends to an array
+            }
+            if (i === keys.length - 1) {
+                node[key] = value;
+            } else {
+                node = node[key] ??= (keys[i + 1] === '' ? [] : {});
+            }
+        });
+    });
+
+    return out;
+}
+
+/**
+ * Saves a lookup form as a JSON request.  As JSON the rows don't count against
+ * PHP's max_input_vars, which a long lookup list posted as form fields could
+ * exceed (losing the rest).  Resolves with the re-rendered table's HTML.
+ */
+async function saveLookups($frm, table, tp) {
+    const res = await fetch('ResourceBuilder.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cmd: 'save', table: table, tp: tp, lookups: formToObject($frm) })
+    });
+
+    if (!res.ok) {
+        throw new Error('Saving failed: server error ' + res.status);
+    }
+
+    return res.text();
+}
 
 function bsIconAutocomplete(container) {
     container.find("input.bs-icon").each(
