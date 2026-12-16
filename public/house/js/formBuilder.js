@@ -1551,7 +1551,13 @@ House Staff`,
 		});
 
 		var onAddField = function (fieldId, field) {
-			var formData = (settings.formBuilder.actions.getData instanceof Function) ? settings.formBuilder.actions.getData() : [];
+			// formBuilder adds a saved form's fields while it is still starting up,
+			// before its actions work (getData() then returns nothing). Its .promise
+			// is deleted once it is ready; saved forms have no duplicates to check.
+			if (settings.formBuilder.promise) {
+				return;
+			}
+			var formData = settings.formBuilder.actions.getData();
 			var filtered = formData.filter(x => (x.name === field.name)); //check for duplicate field
 
 			if (filtered.length > 1 && field.name && field.label) {
