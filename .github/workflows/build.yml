@@ -183,7 +183,8 @@ jobs:
       # can't overwrite a site's config.
       - name: Create zip archive
         env:
-          ZIP: ${{ steps.version.outputs.zip }}
+          # Not "ZIP": zip reads $ZIP as extra command-line options.
+          ZIP_FILE: ${{ steps.version.outputs.zip }}
         run: |
           set -euo pipefail
           STAGE="$RUNNER_TEMP/package"
@@ -220,17 +221,17 @@ jobs:
 
           cp "$RUNNER_TEMP/release_notes.txt" "$STAGE/hhk/release_notes.txt"
 
-          (cd "$STAGE" && zip -qr -X "$GITHUB_WORKSPACE/$ZIP" hhk)
-          sha256sum "$ZIP" > "$ZIP.sha256"
-          ls -l "$ZIP"
+          (cd "$STAGE" && zip -qr -X "$GITHUB_WORKSPACE/$ZIP_FILE" hhk)
+          sha256sum "$ZIP_FILE" > "$ZIP_FILE.sha256"
+          ls -l "$ZIP_FILE"
 
       - name: Check package
         env:
-          ZIP: ${{ steps.version.outputs.zip }}
+          ZIP_FILE: ${{ steps.version.outputs.zip }}
           LAYOUT: ${{ steps.version.outputs.layout }}
         run: |
           set -euo pipefail
-          zipinfo -1 "$ZIP" > "$RUNNER_TEMP/contents.txt"
+          zipinfo -1 "$ZIP_FILE" > "$RUNNER_TEMP/contents.txt"
           need() {
             if ! grep -qxE "$1" "$RUNNER_TEMP/contents.txt"; then
               echo "::error::Package is missing $1"
@@ -266,13 +267,13 @@ jobs:
           LAYOUT: ${{ steps.version.outputs.layout }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
           DATE: ${{ steps.version.outputs.date }}
-          ZIP: ${{ steps.version.outputs.zip }}
+          ZIP_FILE: ${{ steps.version.outputs.zip }}
         run: |
           jq -n \
             --arg tag "$TAG" --arg version "$VERSION" --arg patch "$PATCH" \
             --arg build "$BUILD" --arg commit "$GITHUB_SHA" --arg date "$DATE" \
             --arg layout "$LAYOUT" --argjson prerelease "$PRERELEASE" \
-            --arg zip "$ZIP" --arg sha256 "$(cut -d' ' -f1 "$ZIP.sha256")" \
+            --arg zip "$ZIP_FILE" --arg sha256 "$(cut -d' ' -f1 "$ZIP_FILE.sha256")" \
             '{tag: $tag, version: $version, patch: $patch, build: $build,
               commit: $commit, release_date: $date, layout: $layout,
               prerelease: $prerelease, zip: $zip, sha256: $sha256}' > release.json
@@ -281,8 +282,8 @@ jobs:
       - name: Upload assets to release
         env:
           TAG: ${{ steps.version.outputs.tag }}
-          ZIP: ${{ steps.version.outputs.zip }}
-        run: gh release upload "$TAG" "$ZIP" "$ZIP.sha256" release.json --clobber
+          ZIP_FILE: ${{ steps.version.outputs.zip }}
+        run: gh release upload "$TAG" "$ZIP_FILE" "$ZIP_FILE.sha256" release.json --clobber
 
       - name: Publish release
         if: steps.release.outputs.created == 'true'
