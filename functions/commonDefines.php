@@ -46,7 +46,6 @@ define('MULTISELECT_CSS', '<link href="css/jquery.multiselect.css' . JSV . '" re
 define('FAVICON', '<link rel="icon" type="image/svg+xml" href="../favicon.svg' . JSV . '" />');
 define('DR_PICKER_CSS', '<link rel="stylesheet" href="css/daterangepicker.min.css' . JSV . '">');
 define('INCIDENT_CSS', '<link href="css/incidentReports.css' . JSV . '" rel="stylesheet" type="text/css" />');
-define('UPPLOAD_CSS', '<link rel="stylesheet" href="../js/uppload/uppload.css' . JSV . '"><link rel="stylesheet" href="../js/uppload/light.css' . JSV . '">');
 
 define('NOTY_SETTINGS_JS', '../js/toastrSettings.js' . JSV);  //These are local
 define('JQ_DT_SETTINGS', '../js/datatablesSettings.js' . JSV);
@@ -60,4 +59,5 @@ define('PAG_JS', '../js/pag.js' . JSV);
 define('DR_PICKER_JS', '../js/daterangepicker.hhk.min.js' . JSV);
 define('NOTES_VIEWER_JS', '../js/notesViewer.js' . JSV);
 define('API_LOG_VIEWER_JS', '../js/apiLogViewer.js' . JSV);
-define('UPPLOAD_JS', '../js/uppload/uppload-3.2.1.min.js' . JSV);
+// HHK's file upload dialog (Uppy, from the vendor bundle)
+define('UPLOADER_JS', '../js/uploader.js' . JSV);

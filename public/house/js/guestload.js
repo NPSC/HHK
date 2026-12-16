@@ -694,77 +694,22 @@ $(document).ready(function () {
 
 	//guest photo
     if(showGuestPhoto || useDocUpload){
-		var guestPhoto = window.uploader;
 		$(document).on('click', '.upload-guest-photo', function(){
-			$(guestPhoto.container).removeClass().addClass('uppload-container');
-			guestPhoto.updatePlugins(plugins => []);
-			guestPhoto.updateSettings({
-				maxSize: [500, 500],
-				customClass: 'guestPhotouploadContainer',
-				uploader: function uploadFunction(file){
-	            	return new Promise(function (resolve, reject) {
-	                	var formData = new FormData();
-	                	formData.append('cmd', 'putguestphoto');
-	                	formData.append('guestId', memData.id);
-	                	formData.append('guestPhoto', file);
-
-	                	$.ajax({
-	                    	type: "POST",
-	                   	 	url: "../house/ws_resc.php",
-	                   	 	dataType: "json",
-	                    	data: formData,
-	                    	//use contentType, processData for sure.
-	                    	contentType: false,
-	                    	processData: false,
-	                    	success: function(data) {
-	                        	if(data.error){
-	                            	reject(data.error);
-	                        	}else{
-	                            	resolve("success");
-	                            	$("#hhk-guest-photo").css("background-image", "url(../house/ws_resc.php?cmd=getguestphoto&guestId=" + memData.id + "r&x="+new Date().getTime() + ")");
-	                            	$(".delete-guest-photo").show();
-	                        	}
-	                        	guestPhoto.navigate('local');
-	                    	},
-	                    	error: function(error) {
-	                        	reject(error);
-	                    	}
-	                	});
-	            	});
-	        	},
+			openUploader({
+				endpoint: '../house/ws_resc.php',
+				fieldName: 'guestPhoto',
+				meta: { cmd: 'putguestphoto', guestId: memData.id },
+				allowedFileTypes: ['image/jpeg', 'image/png'],
+				maxImageSize: 500,
+				crop: { aspectRatio: 1 },
+				cropFirst: true,
+				webcam: true,
+				onSuccess: function () {
+					$("#hhk-guest-photo").css("background-image", "url(../house/ws_resc.php?cmd=getguestphoto&guestId=" + memData.id + "&x=" + new Date().getTime() + ")");
+					$(".delete-guest-photo").show();
+				}
 			});
-
-
-			var guestphotoLocal = new Upploader.Local(
-	    	{
-	        	maxFileSize: 5000000,
-	        	mimeTypes: ["image/jpeg", "image/png"]
-	    	});
-
-	    	window.camera = new Upploader.Camera()
-
-	    	guestPhoto.use([guestphotoLocal, new Upploader.Crop({aspectRatio: 1}), window.camera]);
-
-	    	guestPhoto.open();
-
-	    });
-
-	    guestPhoto.on("open", function(){
-			//hide effects if only one
-	        if(guestPhoto.effects.length == 1) {
-	        	$(guestPhoto.container).find(".effects-tabs").hide();
-	        }else{
-	        	$(guestPhoto.container).find(".effects-tabs").show();
-	        }
-	    });
-
-	    guestPhoto.on('close', function(){
-	    	guestPhoto.navigate('local'); //trigger camera to stop
-	    	var camera = guestPhoto.services.filter(service => service.name == 'camera');
-	    	if(camera.length == 1){
-	    		camera[0].stop();
-	    	}
-	    });
+		});
 
 	    $(document).on("click", "#hhk-guest-photo", function(e){
 	        e.preventDefault();

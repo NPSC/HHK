@@ -235,7 +235,6 @@ $resvObjEncoded = json_encode($resvAr);
         <?php echo VENDOR_CSS; ?>
         <?php echo MULTISELECT_CSS; ?>
         <?php echo INCIDENT_CSS; ?>
-        <?php echo UPPLOAD_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
         <?php echo CSSVARS; ?>
@@ -268,14 +267,8 @@ $resvObjEncoded = json_encode($resvAr);
                 }
             }
         ?>
-        <?php if ($uS->UseDocumentUpload) { echo '<script type="text/javascript" src="' . UPPLOAD_JS . '"></script>';
-        ?>
-        	<script>
-        		$(document).ready(function(){
-        			window.uploader = new Upploader.Uppload({lang: Upploader.en});
-        		});
-        	</script>
-        <?php
+        <script type="text/javascript" src="<?php echo UPLOADER_JS; ?>"></script>
+        <?php if ($uS->UseDocumentUpload) {
             echo '<script type="text/javascript" src="' . DOC_UPLOAD_JS . '"></script>';
         }?>
 

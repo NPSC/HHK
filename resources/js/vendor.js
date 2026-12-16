@@ -63,6 +63,19 @@ import moment from "moment";
 import libphonenumber from "google-libphonenumber";
 // Node's Buffer; pages call buffer.Buffer.from(...).toString("base64")
 import * as buffer from "buffer";
+// Uppy file uploader: the document upload and guest photo dialogs (js/uploader.js)
+import { Uppy } from "@uppy/core";
+import Dashboard from "@uppy/dashboard";
+import Webcam from "@uppy/webcam";
+import ImageEditor from "@uppy/image-editor";
+import Compressor from "@uppy/compressor";
+import XHRUpload from "@uppy/xhr-upload";
+import "@uppy/core/css/style.min.css";
+import "@uppy/dashboard/css/style.min.css";
+import "@uppy/webcam/css/style.min.css";
+import "@uppy/image-editor/css/style.min.css";
+// HHK overrides (z-index above jQuery UI dialogs)
+import "../css/uppy.css";
 
 pdfMake.addVirtualFileSystem(pdfFonts);
 DataTable.Buttons.jszip(JSZip);
@@ -103,6 +116,8 @@ Object.assign(window, {
   moment,
   libphonenumber,
   buffer,
+  // Uppy.Uppy, Uppy.Dashboard, ..., like Uppy's own CDN bundle
+  Uppy: { Uppy, Dashboard, Webcam, ImageEditor, Compressor, XHRUpload },
   // Every Bootstrap icon as a jQuery UI autocomplete source, used by the icon
   // fields in house/js/rescBuilder.js: [{ label: "alarm", value: "bi bi-alarm" }, ...]
   bsIconList: Object.keys(bootstrapIcons)

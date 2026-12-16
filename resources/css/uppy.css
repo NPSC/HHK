@@ -1,0 +1,11 @@
+/* HHK overrides for the Uppy upload dialog (public/js/uploader.js) */
+
+/* house.css puts jQuery UI dialogs at z-index 91000; the upload dialog opens
+   from pages and dialogs alike, so keep it on top of them. */
+.uppy-Dashboard--modal .uppy-Dashboard-overlay {
+  z-index: 92000;
+}
+
+.uppy-Dashboard--modal .uppy-Dashboard-inner {
+  z-index: 92001;
+}

@@ -431,7 +431,6 @@ $alertMessage = $alertMsg->createMarkup();
         <?php echo MULTISELECT_CSS; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
-        <?php echo UPPLOAD_CSS; ?>
         <link href="../css/userSettings.css<?php echo JSV; ?>" rel="stylesheet" type="text/css" />
 
         <?php echo VENDOR_JS; ?>
@@ -570,15 +569,7 @@ $alertMessage = $alertMsg->createMarkup();
                 </form>
             </div>
         </div>  <!-- div id="page"-->
-        <?php if ($uS->ShowGuestPhoto) {
-            echo '<script type="text/javascript" src="' . UPPLOAD_JS . '"></script>';
-        ?>
-        	<script>
-        		document.addEventListener("DOMContentLoaded", function () {
-        			window.uploader = new Upploader.Uppload({lang: Upploader.en});
-        		});
-        	</script>
-        <?php } ?>
+        <script type="text/javascript" src="<?php echo UPLOADER_JS; ?>"></script>
         <script type="text/javascript">
             var memData = <?php echo $memDataJSON; ?>;
             var userData = <?php echo $usrDataJSON; ?>;

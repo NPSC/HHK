@@ -7,6 +7,12 @@
   },
   "devDependencies": {
     "@popperjs/core": "^2.11.8",
+    "@uppy/compressor": "^4.0.1",
+    "@uppy/core": "^6.4.0",
+    "@uppy/dashboard": "^6.0.4",
+    "@uppy/image-editor": "^5.0.2",
+    "@uppy/webcam": "^6.0.4",
+    "@uppy/xhr-upload": "^6.0.1",
     "bootstrap": "5.1.3",
     "bootstrap-icons": "^1.13.2",
     "buffer": "6.0.3",

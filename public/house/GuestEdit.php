@@ -743,7 +743,6 @@ $uS->guestId = $id;
         <?php echo HOUSE_CSS; ?>
         <?php echo VENDOR_CSS; ?>
         <?php echo INCIDENT_CSS; ?>
-        <?php echo UPPLOAD_CSS; ?>
         <?php echo FAVICON; ?>
         <?php echo GRID_CSS; ?>
         <?php echo NAVBAR_CSS; ?>
@@ -769,15 +768,8 @@ $uS->guestId = $id;
         <script type="text/javascript" src="<?php echo SMS_DIALOG_JS; ?>"></script>
         <script type="text/javascript" src="js/statement.js"></script>
 
+        <script type="text/javascript" src="<?php echo UPLOADER_JS; ?>"></script>
         <?php if ($uS->UseDocumentUpload || $uS->ShowGuestPhoto) {
-            echo '<script type="text/javascript" src="' . UPPLOAD_JS . '"></script>';
-        ?>
-        	<script>
-        		$(document).ready(function(){
-        			window.uploader = new Upploader.Uppload({lang: Upploader.en});
-        		});
-        	</script>
-        <?php
             echo '<script type="text/javascript" src="' . DOC_UPLOAD_JS . '"></script>';
         }
 

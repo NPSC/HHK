@@ -455,15 +455,6 @@ div#global-title {
 }
 
 
-/* uppload styles */
-.uppload-modal {
-	font-family: Lucida Grande,Lucida Sans,Arial,sans-serif;
-}
-
-.uppload-modal ul i {
-	margin-right: 0.5em;
-}
-
 /* Put JqueryUI dialogs above submit buttons */
  .ui-dialog { z-index: 91000} 
 
@@ -944,10 +935,6 @@ table.dataTable tbody td {
 	margin-left: 0.5em;
 }
 
-
-#docFields * {
-	width: 100%;
-}
 
 .hhk-btn-small {
 	padding: 0.2em 0.4em;
