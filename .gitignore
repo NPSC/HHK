@@ -1,7 +1,7 @@
 .env
 /patch/soapLog.xml
 .project
-vendor
+/vendor/
 .settings
 .buildpath
 composer.phar
